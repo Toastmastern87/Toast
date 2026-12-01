@@ -1314,6 +1314,18 @@ namespace Toast {
 		return static_cast<float>(altitude);
 	}
 
+	float BoxColliderComponent_GetRadialAltitude(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<BoxColliderComponent>();
+
+		double altitude = scene->GetPhysicsEngine()->GetRadialAltitudeBoxCollider(entity);
+
+		return static_cast<float>(altitude);
+	}
+
 	void BoxColliderComponent_GetSize(uint64_t entityID, DirectX::XMFLOAT3* outSize)
 	{
 		Scene* scene = ScriptEngine::GetSceneContext();
@@ -1740,6 +1752,7 @@ namespace Toast {
 		TOAST_ADD_INTERNAL_CALL(SphereColliderComponent_GetAltitude);
 
 		TOAST_ADD_INTERNAL_CALL(BoxColliderComponent_GetAltitude);
+		TOAST_ADD_INTERNAL_CALL(BoxColliderComponent_GetRadialAltitude);
 		TOAST_ADD_INTERNAL_CALL(BoxColliderComponent_SetSize);
 		TOAST_ADD_INTERNAL_CALL(BoxColliderComponent_GetSize);
 		TOAST_ADD_INTERNAL_CALL(BoxColliderComponent_SetOffset);

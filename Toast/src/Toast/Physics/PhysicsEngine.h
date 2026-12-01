@@ -27,7 +27,6 @@ namespace Toast {
 			int SlowDown = 1;
 			int FPSTarget = 60;
 			int StepsPerUpdate = 1;
-			float ElapsedTime = 0.0f;
 			float MaxAngularVelocity = 30.0f; // radians per second
 		};
 
@@ -40,7 +39,10 @@ namespace Toast {
 		double GetAltitudeSimple(const Vector3& worldPos);
 		double GetAltitude(Entity& entity, bool ignoreWorldTranslation = false);
 		double GetAltitudeAtWorldPos(const Vector3& worldPos, double& outRadialDist, Vector3& outGroundNormal);
+		double GetRadialAltitudeAtWorldPos(const Vector3& worldPos);
 		double GetAltitudeBoxCollider(Entity& entity);
+		double GetRadialAltitudeBoxCollider(Entity& entity);
+		Vector3 FindLowestBoxCornerWorld(Entity& entity);
 		double GetAltitudeSphereCollider(Entity& entity);
 
 		double GetAirDensity(double altitude);
@@ -53,6 +55,8 @@ namespace Toast {
 		PhysicsSettings& GetSettings() { return mSettings; }
 	private:
 		void ApplyImpulseAngular(RigidBodyComponent& rbc, Matrix objectInvInertiaWorld, Vector3 impulse);
+
+		void Step(float stepTime);
 
 		void ApplyGravity(Entity& entity, double ts);
 		void ApplyAeroDrag(Entity& entity, double ts);

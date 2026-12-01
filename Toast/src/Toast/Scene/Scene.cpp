@@ -871,7 +871,7 @@ namespace Toast {
 					p.AlphaScale = pc.AlphaScale;
 
 					emitterParams.push_back(p);
-					emitCounts.push_back(ParticleSystem::ComputeEmitCount(pc, ts));
+					emitCounts.push_back(ParticleSystem::ComputeEmitCount(pc, ts * mTimeScale));
 
 					// Setting up for next frame
 					pc.PrevSpawnPosition = spawnPosition;
@@ -882,7 +882,7 @@ namespace Toast {
 				else
 					particleSystem->SetPlanetData({ 0,0,0 }, 0.0f, 0.05f, 0.2f, { 0,0,0 });
 
-				particleSystem->OnUpdate(ts, emitterParams, emitCounts);
+				particleSystem->OnUpdate(ts * mTimeScale, emitterParams, emitCounts);
 			} // End particle system
 
 			DirectX::XMMatrixDecompose(&cameraScale, &cameraRot, &cameraPos, cameraTransform);

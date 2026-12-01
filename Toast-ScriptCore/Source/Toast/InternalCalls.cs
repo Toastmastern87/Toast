@@ -412,6 +412,9 @@ namespace Toast
         internal static extern float BoxColliderComponent_GetAltitude(ulong entityID);
 
         [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float BoxColliderComponent_GetRadialAltitude(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
         internal extern static void BoxColliderComponent_GetSize(ulong entityID, out Vector3 size);
 
         [MethodImpl(MethodImplOptions.InternalCall)]

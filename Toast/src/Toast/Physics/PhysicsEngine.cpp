@@ -24,48 +24,16 @@ namespace Toast {
 
 	void PhysicsEngine::Update(double ts)
 	{
-		float targetFrameTime = 1.0f / (float)mSettings.FPSTarget;
-		float subStepDeltaTime = targetFrameTime / mSettings.StepsPerUpdate;
+		float frameTime = (float)ts;
+		if (frameTime <= 0.0f)
+			return;
 
-		mSettings.ElapsedTime += ts;
+		float maxStep = 1.0f / (float)mSettings.FPSTarget;
+		int steps = (int)std::ceil(frameTime / maxStep);
+		float stepTime = frameTime / (float)steps;
 
-		while (mSettings.ElapsedTime >= targetFrameTime)
-		{
-			UpdateMassProperties();
-
-			auto view = mScene->mRegistry.view<RigidBodyComponent, TransformComponent>();
-			for (auto entity : view)
-			{
-				Entity e = { entity, mScene };
-
-				auto& entityTransform = e.GetComponent<TransformComponent>(); // Mark dirty so that the editor transform gizmo updates, even if the entity isn't rotating
-				auto& rbc = e.GetComponent<RigidBodyComponent>();
-
-				//DirectX::XMMATRIX transform = DirectX::XMMatrixIdentity() * DirectX::XMMatrixScaling(entityTransform.Scale.x, entityTransform.Scale.y, entityTransform.Scale.z)
-				//	* (DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionRotationRollPitchYaw(DirectX::XMConvertToRadians(entityTransform.RotationEulerAngles.x), DirectX::XMConvertToRadians(entityTransform.RotationEulerAngles.y), DirectX::XMConvertToRadians(entityTransform.RotationEulerAngles.z)))) * DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&entityTransform.RotationQuaternion))
-				//	* DirectX::XMMatrixTranslation(entityTransform.Translation.x, entityTransform.Translation.y, entityTransform.Translation.z) * DirectX::XMMatrixTranslation(rbc.CenterOfMass.x, rbc.CenterOfMass.y, rbc.CenterOfMass.z);
-				//RendererDebug::SubmitDebugMesh(mGuideMesh, transform);
-
-				for (int i = 0; i < mSettings.StepsPerUpdate; ++i)
-				{
-					ApplyGravity(e, subStepDeltaTime);
-					ApplyAeroDrag(e, subStepDeltaTime);
-
-					IntegrateLinear(e, subStepDeltaTime);
-					IntegrateAngular(e, subStepDeltaTime);
-
-					// Apply angular damping every sub step
-					if (rbc.AngularDamping > 0.0f)
-						rbc.AngularVelocity *= std::max(0.0, 1.0 - rbc.AngularDamping * subStepDeltaTime);
-
-					TerrainContactManifold manifold;
-					if (CheckTerrainCollision(e, manifold))
-						ResolveTerrainCollision(manifold, subStepDeltaTime);
-				}
-			}
-
-			mSettings.ElapsedTime -= targetFrameTime;
-		}
+		for (int s = 0; s < steps; ++s)
+			Step(stepTime);
 	}
 
 	double PhysicsEngine::GetAltitudeSimple(const Vector3& worldPos)
@@ -133,7 +101,33 @@ namespace Toast {
 		return altitude;
 	}
 
+	double PhysicsEngine::GetRadialAltitudeAtWorldPos(const Vector3& worldPos)
+	{
+		Planet& planet = *mScene->GetPlanet();
+		Vector3 worldTranslation = mScene->GetMainCamera()->GetWorldTranslation();
+
+		Vector3 planetCenterCR = Vector3(planet.GetTranslation()) + worldTranslation;
+		double dist = (worldPos - planetCenterCR).Length();
+
+		return dist - planet.GetRadius();
+	}
+
 	double PhysicsEngine::GetAltitudeBoxCollider(Entity& entity)
+	{
+		Vector3 lowestPointWorld = FindLowestBoxCornerWorld(entity);
+
+		double radialDist;
+		Vector3 groundNormal;
+		return GetAltitudeAtWorldPos(lowestPointWorld, radialDist, groundNormal);
+	}
+
+	double PhysicsEngine::GetRadialAltitudeBoxCollider(Entity& entity)
+	{
+		Vector3 lowestPointWorld = FindLowestBoxCornerWorld(entity);
+		return GetRadialAltitudeAtWorldPos(lowestPointWorld);
+	}
+
+	Vector3 PhysicsEngine::FindLowestBoxCornerWorld(Entity& entity)
 	{
 		Vector3 worldTranslation = mScene->GetMainCamera()->GetWorldTranslation();
 
@@ -154,13 +148,11 @@ namespace Toast {
 			cornerWorld = cornerWorld + worldTranslation;
 
 			Vector3 d = cornerWorld - planetCenterCR;
-			if(d.LengthSquared() < (lowestPointWorld - planetCenterCR).LengthSquared())
+			if (d.LengthSquared() < (lowestPointWorld - planetCenterCR).LengthSquared())
 				lowestPointWorld = cornerWorld;
 		}
 
-		double radialDist;
-		Vector3 groundNormal;
-		return GetAltitudeAtWorldPos(lowestPointWorld, radialDist, groundNormal);
+		return lowestPointWorld;
 	}
 
 	double PhysicsEngine::GetAltitudeSphereCollider(Entity& entity)
@@ -205,6 +197,39 @@ namespace Toast {
 
 		if (rbc.AngularVelocity.Length() > mSettings.MaxAngularVelocity)
 			rbc.AngularVelocity = Vector3::Normalize(rbc.AngularVelocity) * mSettings.MaxAngularVelocity;
+	}
+
+	void PhysicsEngine::Step(float stepTime)
+	{
+		float subStepDeltaTime = stepTime / mSettings.StepsPerUpdate;
+
+		UpdateMassProperties();
+
+		auto view = mScene->mRegistry.view<RigidBodyComponent, TransformComponent>();
+		for (auto entity : view)
+		{
+			Entity e = { entity, mScene };
+
+			auto& entityTransform = e.GetComponent<TransformComponent>();
+			auto& rbc = e.GetComponent<RigidBodyComponent>();
+
+
+			for (int i = 0; i < mSettings.StepsPerUpdate; ++i)
+			{
+				ApplyGravity(e, subStepDeltaTime);
+				ApplyAeroDrag(e, subStepDeltaTime);
+
+				IntegrateLinear(e, subStepDeltaTime);
+				IntegrateAngular(e, subStepDeltaTime);
+
+				if (rbc.AngularDamping > 0.0f)
+					rbc.AngularVelocity *= std::max(0.0, 1.0 - rbc.AngularDamping * subStepDeltaTime);
+
+				TerrainContactManifold manifold;
+				if (CheckTerrainCollision(e, manifold))
+					ResolveTerrainCollision(manifold, subStepDeltaTime);
+			}
+		}
 	}
 
 	void PhysicsEngine::ApplyLinearImpulseAtPoint(RigidBodyComponent& rbc, Vector3 impulse, Vector3 worldPoint, Vector3 comWorld)

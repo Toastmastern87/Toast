@@ -340,10 +340,29 @@ namespace TheNextFrontier
             Vector3 targetFromCamera = mFollowTransform.Translation + mCameraComponent.WorldTranslation;
             Vector3 targetUp = Vector3.Normalize(mFollowTransform.Translation - Planet.Translation);
             
-            Vector3 lookDirection = Vector3.LengthSquared(targetFromCamera) > 1e-6f ? Vector3.Normalize(targetFromCamera) : -targetUp;
+            Vector3 lookDirection = ComputeSideLookDirection(targetFromCamera, targetUp, mFollowTransform);
 
             mCameraComponent.WorldTranslation = lookDirection * FollowDistance - mFollowTransform.Translation;
             mCameraTransformComponent.Rotation = Quaternion.LookRotation(lookDirection, targetUp, mCameraWorldRightVector);
+        }
+        
+        private Vector3 ComputeSideLookDirection(Vector3 targetFromCamera, Vector3 targetUp, TransformComponent target)
+        {
+        	Vector3 side = target.WorldRight;
+        	side = side - targetUp * Vector3.Dot(side, targetUp);
+        	
+        	if(Vector3.LengthSquared(side) < 1e-6f)
+        		side = targetFromCamera - targetUp * Vector3.Dot(targetFromCamera, targetUp);
+        		
+        	if(Vector3.LengthSquared(side) < 1e-6f)
+        		side = mCameraWorldRightVector - targetUp * Vector3.Dot(mCameraWorldRightVector, targetUp);
+        		
+        	side = Vector3.Normalize(side);
+        	
+        	if(Vector3.Dot(targetFromCamera, side) < 0.0f)
+        		side = -side;
+        		
+        	return side;	
         }
     }
 }

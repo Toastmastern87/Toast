@@ -500,6 +500,17 @@ namespace Toast
             }
         }
 
+        public float RadialAltitude
+        {
+            get
+            {
+                return InternalCalls.BoxColliderComponent_GetRadialAltitude(Entity.ID);
+            }
+            set
+            {
+            }
+        }
+
         public Vector3 Size
         {
             get

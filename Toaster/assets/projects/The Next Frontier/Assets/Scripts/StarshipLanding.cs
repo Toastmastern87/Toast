@@ -25,46 +25,69 @@ namespace TheNextFrontier
             FlipInitiate,       // Engines on, gimbal offset, rotating toward vertical
             FlipArrest,         // PD controller arresting rotation near vertical
             LandingBurn,        // Vertical, decelerating to touchdown
+            TerminalDescent,    // Last stretch on one engine, upright, slow descent to touchdown
             Landed              // Touchdown — engines off
         }
 
-        public float MinTriggerSpeed = 10.0f;
+        // --- Altitude sources (all states) ---
+        public float LaserAcquireAltitude = 45000.0f;
+        public float LaserLockAltitude = 35000.0f;
+
+        // --- Flip trigger (BellyFlopFreeFall) ---
+        public float FlipSequenceTime = 5.98f;
+        public float FlipSequenceSpeedLoss = 120.0f;
+        public float FlipSequenceAltitudeOffset = 292.0f;
+        public float LandingBurnPlanThrottle = 0.5f;
         public float SafetyMarginMeters = 300.0f;    // Extra altitude buffer above computed minimum
 
-        public float FlipGimbalAngleDeg = -15.0f;   // Gimbal to initiate flip (negative = toward heat shield)
-        public float GimbalSlewRate = 15.0f;     // Degrees per second the gimbal can move
-        public float FlipThrottle = 0.5f;   // Throttle during flip (lower = less speed gain while flipping)
+        // --- Flip (FlipPrepare, FlipInitiate) ---
+        public float FlipGimbalAngleDeg = -15.0f;    // Gimbal to initiate flip (negative = toward heat shield)
+        public float FlipThrottle = 0.5f;            // Throttle during flip
+        public float PitchVerticalThresh = 8.0f;     // Degrees from vertical to transition out of flip
+
+        // --- Arrest (FlipArrest) ---
         public float ArrestThrottle = 0.1f;
         public float MinArrestThrottle = 0.1f;
+        public float AngVelDeadband = 2.0f;          // deg/s — "rotation stopped" threshold
+        public float DriftKillSpeed = 1.0f;
 
-        public float LandingThrottle = 1.0f;      // Throttle during final descent
-        public float TargetTouchdownSpeed = 2.0f;      // m/s at ground contact
-        public float ThrottleDownAltitude = 50.0f;     // Below this altitude, reduce throttle for soft landing
+        // --- Attitude control (FlipArrest, LandingBurn, TerminalDescent) ---
+        public float ArrestKp = 0.4f;                // Proportional gain: gimbal per degree of pitch error
+        public float ArrestKd = 0.8f;                // Derivative gain: gimbal per deg/s of angular velocity
+        public float MaxArrestGimbal = 15.0f;        // Max gimbal magnitude during arrest (degrees)
+        public float AttitudeReferenceThrust = 1650000.0f;
+        public float MaxAttitudeGainScale = 6.0f;
 
-        public float MaxThrustNewtons = 2200000.0f; // Single Raptor-class engine
-        public int ActiveEngineCount = 3;          // Engines used for landing
-        public float PitchVerticalThresh = 8.0f; // Degrees from vertical to transition out of flip
-
-        public float ArrestKp = 0.4f;      // Proportional gain: gimbal per degree of pitch error
-        public float ArrestKd = 0.8f;   // Derivative gain: gimbal per deg/s of angular velocity
-        public float MaxArrestGimbal = 15.0f;     // Max gimbal magnitude during arrest (degrees)
-        public float AngVelDeadband = 2.0f;      // deg/s — "rotation stopped" threshold
-
+        // --- Landing burn (LandingBurn) ---
+        public float LateralTiltGain = 1.0f;
+        public float MaxLateralTilt = 10.0f;
+        public float LateralTiltFadeStartAltitude = 150.0f;
         public float LegDeployAltitude = 500.0f;
 
-        // Engine ramp variables
-        public float IgnitionRampTime = 0.5f;       // seconds from ignition to full plume
-        public float IgnitionLifeTimeStart = 0.01f; // near-zero: plume starts at the nozzle
-        public float IgnitionIntensityStart = 0.5f; // dim glow before chamber pressure builds
-        public float IgnitionSpawnDelayMult = 4.0f; // 4x delay = 1/4 the particle density
+        // --- Terminal descent (TerminalDescent) ---
+        public float TerminalDescentAltitude = 50.0f;
+        public float TerminalDescentSpeed = 5.0f;
+        public float TerminalDescentGain = 1.0f;
+        public int TerminalDescentEngineCount = 1;
+        public float TerminalTiltGain = 4.0f;
+        public float TerminalMaxTilt = 3.0f;
+        public float TerminalTiltFadeAltitude = 15.0f;
+        public float TerminalUprightAltitude = 5.0f;
+        public float TargetTouchdownSpeed = 2.0f;    // m/s at ground contact
 
-		// Engine sound
-		public float RaptorSoundMinVolume = 0.4f;
-		public float RaptorSoundMinPitch = 0.9f;
-		public float RaptorSoundMaxPitch = 1.1f;
-		public float RaptorSoundResponse = 0.15f;
+        // --- Engines (all powered states) ---
+        public float MaxThrustNewtons = 2200000.0f;  // Single Raptor-class engine
+        public int ActiveEngineCount = 3;            // Engines lit at ignition and in the landing burn
 
-        // Dust kickup on terrain
+        // --- Engine effects: ignition ramp, sound, ground dust ---
+        public float IgnitionRampTime = 0.5f;
+        public float IgnitionLifeTimeStart = 0.01f;
+        public float IgnitionIntensityStart = 0.5f;
+        public float IgnitionSpawnDelayMult = 4.0f;
+        public float RaptorSoundMinVolume = 0.4f;
+        public float RaptorSoundMinPitch = 0.9f;
+        public float RaptorSoundMaxPitch = 1.1f;
+        public float RaptorSoundResponse = 0.15f;
         public float DustPlumeReachMargin = 1.4f;
         public float DustSpawnDelayFar = 0.0f;
         public float DustSpawnDelayNear = 0.0f;
@@ -72,18 +95,18 @@ namespace TheNextFrontier
         public float DustOutwardNear = 0.0f;
         public float DustUpwardFar = 0.0f;
         public float DustUpwardNear = 0.0f;
-        
-        // Cargo Unloading tunables
-        public float RampApproachDistance = 3.0f;   // forward onto the ramp
-        public float SlopeDistance = 5.0f;   // down the slope
-        public float ClearDistance = 3.0f;   // forward off the ramp
-        public float SlopeAngle = 20.0f;  // degrees nose-down
+
+        // --- Vents (BellyFlopFreeFall through Landed) ---
+        public float CommonDomeVentPostLandingTime = 30.0f;
+        public float HeaderVentDuration = 60.0f;
+
+        // --- Cargo (Landed) ---
+        public float RampApproachDistance = 3.0f;
+        public float SlopeDistance = 5.0f;
+        public float ClearDistance = 3.0f;
+        public float SlopeAngle = 20.0f;
         public float CargoTranslationSpeed = 1.0f;
         public float CargoRotationSpeed = 30.0f;
-
-        // Vents settings
-        public float CommonDomeVentPostLandingTime = 30.0f;   // keeps venting this long after touchdown
-        public float HeaderVentDuration = 60.0f;              // runs for this long from touchdown
 
         private float mLandedTime = -1f;                      // -1 = hasn't landed yet
 
@@ -137,17 +160,19 @@ namespace TheNextFrontier
         private TransformComponent mPanelTransform;
 
         private LandingState landingState = LandingState.BellyFlopFreeFall;
-        private float flipDurationEstimate = 3.5f;     // Estimated seconds for a full 90° flip (altitude budget)
         private float flipStartTime = 0f;
         private float GimbalTrackingRate = 90.0f;
         private float elapsedTime = 0f;
         private Vector3 flipAxis;
         private float lastPitch = 180f;
         private float smoothedAngVel = 0f;
+        private bool mFlipTriggerArmed = false;
 
         // --- Engine control state ---
         private float currentThrottle = 0f;
         private bool enginesActive = false;
+        private int mLitEngineCount = 0;
+        private const float MinEngineThrottle = 0.05f;  
 
         private bool mLegsDeployed = false;
 
@@ -165,6 +190,9 @@ namespace TheNextFrontier
         private TransformComponent mCargoTwoTC;
         private MoveableComponent mCargoOneMC;
         private MoveableComponent mCargoTwoMC;
+        
+        private UITextComponent mStateText;
+        private UITextComponent mRadarModeText;
 
         void OnCreate()
         {       	
@@ -229,6 +257,21 @@ namespace TheNextFrontier
             mCargoTwoTC = mCargoTwo.GetComponent<TransformComponent>();
             mCargoOneMC = mCargoOne.GetComponent<MoveableComponent>();
             mCargoTwoMC = mCargoTwo.GetComponent<MoveableComponent>();
+            
+            Entity stateEntity = mStarshipInfoPanel.FindDecententByName(mStarshipInfoPanel.ID, "StateValueText");
+            if(stateEntity != null)
+            	mStateText = stateEntity.GetComponent<UITextComponent>();
+            else
+            	Toast.Console.LogWarning("[Landing] no 'StateValueText' under InfoPopup, the flight state will not be shown");
+            	
+            Entity radarModeEntity = mStarshipInfoPanel.FindDecententByName(mStarshipInfoPanel.ID, "RadarModeValueText");
+            if(radarModeEntity != null)
+            	mRadarModeText = radarModeEntity.GetComponent<UITextComponent>();
+            else
+ 				Toast.Console.LogWarning("[Landing] no 'RadarModeValueText' under InfoPopup, the radar mode will not be shown");
+ 				
+ 			if(mStateText != null)
+            	mStateText.Text = GetStateDisplayName(landingState);	
         }
 
         bool OnEvent(Event e)
@@ -246,7 +289,9 @@ namespace TheNextFrontier
         {
             elapsedTime += ts;
 
-            float altitude = mBoxCollider.Altitude; 
+            float radialAltitude = GetRadialAltitude(); 
+			float laserBlend = GetLaserBlend(radialAltitude);
+			float altitude = GetAltitude();
 
             float radialVel = GetRadialVelocity();
             float descentSpeed = Math.Max(0.0f, -radialVel);
@@ -257,7 +302,7 @@ namespace TheNextFrontier
             switch (landingState)
             {
                 case LandingState.BellyFlopFreeFall:
-                    UpdateBellyFreeFall(altitude, descentSpeed, pitch, gravity);
+                    UpdateBellyFreeFall(altitude, descentSpeed, pitch, gravity, laserBlend);
                     break;
                 case LandingState.FlipPrepare:
                     UpdateFlipPrepare(altitude, descentSpeed, pitch, gravity, ts);
@@ -270,6 +315,9 @@ namespace TheNextFrontier
                     break;
                 case LandingState.LandingBurn:
                     UpdateLandingBurn(altitude, descentSpeed, pitch, angVel, gravity);
+                    break;
+                case LandingState.TerminalDescent:
+                    UpdateTerminalDescent(altitude, descentSpeed, pitch, angVel, gravity);
                     break;
                 case LandingState.Landed:
                     break;
@@ -288,12 +336,15 @@ namespace TheNextFrontier
             {
             	UpdateCargoButtons();
             	
-                if (mTotalTime > 0.15f)
+                if (mTotalTime > 0.05f)
                 {
                     float linearVelocity = Vector3.Length(mRigidBody.LinearVelocity);
 
                     mVelocityText.Text = $"{linearVelocity:F1} m/s";
                     mAltitudeText.Text = $"{altitude:F1} m";
+                    
+                    if(mRadarModeText != null)
+                    	mRadarModeText.Text = laserBlend >= 0.5f ? "Laser" : "Radial";
                 }
 
                 if (mTotalTime > 0.2f)
@@ -303,16 +354,20 @@ namespace TheNextFrontier
             }
         }
 
-        private void UpdateBellyFreeFall(float altitude, float descentSpeed, float pitch, float gravity)
+        private void UpdateBellyFreeFall(float altitude, float descentSpeed, float pitch, float gravity, float laserBlend)
         {
-            // Don't trigger if we're barely moving (e.g. just released from drop) THIS CAN BE REMOVED LATER
-            if (descentSpeed < MinTriggerSpeed)
-                return;
+        	if(laserBlend < 1.0f)
+        		return;
 
             float triggerAlt = ComputeTriggerAltitude(descentSpeed, gravity);
 
-            // Debug: you might want to display triggerAlt in your HUD
-            //Toast.Console.LogInfo($"[BellyFlopFreeFall] alt={altitude:F0} trigger={triggerAlt:F0} vDown={descentSpeed:F1}");
+			if(!mFlipTriggerArmed)
+			{
+				mFlipTriggerArmed = true;
+				
+				if(altitude < triggerAlt)
+					Toast.Console.LogWarning($"[Landing] Flip trigger armed late: altitude={altitude:F0}m is already below trigger={triggerAlt:F0}m (laserBlend reached 1.0 too low, or speed too high)");	
+			}
 
             if (altitude <= triggerAlt)
             {
@@ -320,9 +375,6 @@ namespace TheNextFrontier
                 Vector3 forward = mShipTransform.WorldRight;
                 flipAxis = Vector3.Normalize(forward);
 
-                //Toast.Console.LogInfo($"[Landing] flipAxis=({flipAxis.X:F2}, {flipAxis.Y:F2}, {flipAxis.Z:F2})");
-
-                //Toast.Console.LogInfo($"[Landing] FLIP TRIGGER at alt={altitude:F0}m, speed={descentSpeed:F1}m/s, budget={triggerAlt:F0}m");
                 TransitionTo(LandingState.FlipPrepare);
             }
         }
@@ -336,8 +388,6 @@ namespace TheNextFrontier
 
             if (gimbalReady)
             {
-                //Toast.Console.LogInfo($"[Landing] ENGINES IGNITION at alt={altitude:F0}m");
-
                 flipStartTime = GetTime();
 
                 TransitionTo(LandingState.FlipInitiate);
@@ -354,16 +404,14 @@ namespace TheNextFrontier
 
             if (Math.Abs(pitch) < arrestTransitionAngle)
             {
-                //Toast.Console.LogInfo($"[Landing] FLIP ARREST at pitch={pitch:F1}°, angVel={angVel:F1}°/s");
                 TransitionTo(LandingState.FlipArrest);
                 return;
             }
 
             // Safety: if flip is taking way too long, something is wrong
             float elapsed = GetTime() - flipStartTime;
-            if (elapsed > flipDurationEstimate * 3.0f)
+            if (elapsed > FlipSequenceTime)
             {
-                //Toast.Console.LogInfo("[Landing] WARNING: Flip taking too long, forcing arrest phase");
                 TransitionTo(LandingState.FlipArrest);
                 return;
             }
@@ -375,9 +423,12 @@ namespace TheNextFrontier
 
         private void UpdateFlipArrest(float altitude, float descentSpeed, float pitch, float angVel, float gravity)
         {
-            float gimbalCommand = ArrestKp * pitch + ArrestKd * angVel;
-            gimbalCommand = Clamp(gimbalCommand, -MaxArrestGimbal, MaxArrestGimbal);
+            float lateralInPlane = GetLateralSpeedInPlane();
+			float pitchTarget = Clamp(-LateralTiltGain * lateralInPlane, -MaxLateralTilt, MaxLateralTilt);
 
+			float gimbalCommand = ArrestKp * (pitch - pitchTarget) + ArrestKd * angVel;
+			gimbalCommand = Clamp(gimbalCommand, -MaxArrestGimbal, MaxArrestGimbal);
+			
             // Throttle proportional to how much rotation remains
             // High angVel or large pitch = high throttle for authority
             // Near vertical and slow = minimal throttle to preserve descent speed
@@ -391,110 +442,135 @@ namespace TheNextFrontier
             SetGimbalAngle(gimbalCommand);
             SetThrottle(throttle);
 
-            //Toast.Console.LogInfo($"[Arrest] pitch={pitch:F1} angVel={angVel:F1} gimbal={gimbalCommand:F1} throttle={throttle:F2}");
+			bool nearVertical = Math.Abs(pitch) < 6.0f;
+			bool rotationStopped = Math.Abs(angVel) < AngVelDeadband;
+			bool driftKilled = Math.Abs(lateralInPlane) < DriftKillSpeed;
 
-            bool nearVertical = Math.Abs(pitch) < 6.0f;
-            bool rotationStopped = Math.Abs(angVel) < AngVelDeadband;
+			if (nearVertical && rotationStopped && driftKilled)
+			{
+			    TransitionTo(LandingState.LandingBurn);
+			    return;
+			}
 
-            if (nearVertical && rotationStopped)
-            {
-                //Toast.Console.LogInfo($"[Landing] VERTICAL at alt={altitude:F0}m");
+			// Guards: never spend the landing burn's own altitude, and never brake so far that
+			// three engines at minimum throttle can't let the ship descend any more.
+			if (altitude <= ComputeBurnAltitude(descentSpeed, gravity))
+			{
+			    Toast.Console.LogWarning($"[Landing] Arrest handed over early: burn altitude reached with lateral={lateralInPlane:F1} m/s");
+			    TransitionTo(LandingState.LandingBurn);
+			    return;
+			}
 
-                TransitionTo(LandingState.LandingBurn);
-            }
+			if (descentSpeed < 2.0f * TerminalDescentSpeed)
+			{
+			    Toast.Console.LogWarning($"[Landing] Arrest handed over early: descent slowed to {descentSpeed:F1} m/s with lateral={lateralInPlane:F1} m/s");
+			    TransitionTo(LandingState.LandingBurn);
+			}
         }
+
+		private float GetLateralSpeedInPlane()
+		{
+		    Vector3 radialUp = GetRadialUp();
+		    Vector3 lateralDir = Vector3.Normalize(Vector3.Cross(flipAxis, radialUp));
+		    return Vector3.Dot(mRigidBody.LinearVelocity, lateralDir);
+		}
 
         private void UpdateLandingBurn(float altitude, float descentSpeed, float pitch, float angVel, float gravity)
         {
-            Vector3 velocity = mRigidBody.LinearVelocity;
-            Vector3 radialUp = GetRadialUp();
+            UpdateLegDeployment(altitude);
 
-            // Decompose velocity
-            float radialComponent = velocity.X * radialUp.X + velocity.Y * radialUp.Y + velocity.Z * radialUp.Z;
-            Vector3 lateralVelocity = new Vector3(velocity.X - radialUp.X * radialComponent, velocity.Y - radialUp.Y * radialComponent, velocity.Z - radialUp.Z * radialComponent);
-            float lateralSpeed = (float)Math.Sqrt(lateralVelocity.X * lateralVelocity.X + lateralVelocity.Y * lateralVelocity.Y + lateralVelocity.Z * lateralVelocity.Z);
+            float fadeRange = Math.Max(LateralTiltFadeStartAltitude - TerminalDescentAltitude, 1.0f);
+            float tiltFraction = Clamp((altitude - TerminalDescentAltitude) / fadeRange, 0.0f, 1.0f);
+            float maxTilt = TerminalMaxTilt + (MaxLateralTilt - TerminalMaxTilt) * tiltFraction;
+            UpdateLandingAttitude(pitch, angVel, maxTilt, LateralTiltGain);
 
-            // --- Single gimbal command ---
-            float gimbalCommand = ArrestKp * pitch + ArrestKd * angVel;
-            Vector3 lateralDir = new Vector3(flipAxis.Y * radialUp.Z - flipAxis.Z * radialUp.Y, flipAxis.Z * radialUp.X - flipAxis.X * radialUp.Z, flipAxis.X * radialUp.Y - flipAxis.Y * radialUp.X);
-            float lateralInPlane = velocity.X * lateralDir.X + velocity.Y * lateralDir.Y + velocity.Z * lateralDir.Z;
-            gimbalCommand += 0.4f * lateralInPlane;
-            gimbalCommand = Clamp(gimbalCommand, -MaxArrestGimbal * 0.5f, MaxArrestGimbal * 0.5f);
-            SetGimbalAngle(gimbalCommand); // single call
-
-            // --- Direct lateral cancellation, scales with altitude ---
-            if (lateralSpeed > 0.05f)
+            float heightAboveTerminal = altitude - TerminalDescentAltitude;
+            if(heightAboveTerminal <= 1.0f)
             {
-                float altitudeFactor = 1.0f - Clamp(altitude / 100.0f, 0.0f, 1.0f);
-                float cancelStrength = Lerp(0.3f, 1.0f, altitudeFactor); // full cancel near ground
-                mRigidBody.LinearVelocity = new Vector3(mRigidBody.LinearVelocity.X - lateralVelocity.X * cancelStrength, mRigidBody.LinearVelocity.Y - lateralVelocity.Y * cancelStrength, mRigidBody.LinearVelocity.Z - lateralVelocity.Z * cancelStrength);
+                TransitionTo(LandingState.TerminalDescent);
+                return;
             }
 
-            // --- Throttle ---
-            float totalThrust = MaxThrustNewtons * ActiveEngineCount;
-            if (altitude > 0.5f && descentSpeed > TargetTouchdownSpeed)
-            {
-                float desiredDecel = (descentSpeed * descentSpeed - TargetTouchdownSpeed * TargetTouchdownSpeed) / (2.0f * altitude);
-                float requiredAccel = desiredDecel + gravity;
-                float throttle = (requiredAccel * mRigidBody.Mass) / totalThrust;
-                if (altitude < ThrottleDownAltitude)
-                {
-                    float gentleThrottle = (gravity + 0.5f) * mRigidBody.Mass / totalThrust;
-                    float blend = altitude / ThrottleDownAltitude;
-                    throttle = Lerp(gentleThrottle, throttle, blend);
-                }
-                throttle = Clamp(throttle, 0.05f, 1.0f);
-                SetThrottle(throttle);
-            }
-            else
-            {
-                float hoverThrottle = gravity * mRigidBody.Mass / totalThrust;
-                SetThrottle(hoverThrottle * 0.95f);
-            }
+			float desiredDecel = (descentSpeed * descentSpeed - TerminalDescentSpeed * TerminalDescentSpeed) / (2.0f * heightAboveTerminal);
+			float totalThrust = MaxThrustNewtons * mLitEngineCount;
+			float throttle = (desiredDecel + gravity) * mRigidBody.Mass / totalThrust;
 
-            // --- Leg deployment ---
-            if (!mLegsDeployed && altitude < LegDeployAltitude)
-            {
-                mMesh.PlayAnimation("LegUnfold");
-                mBoxCollider.Size = new Vector3(8.0f, 25.954125f, 5.3f);
-                mBoxCollider.Offset = new Vector3(0.0f, -0.70825f, 0.0f);
-                mLegsDeployed = true;
-                Toast.Console.LogInfo($"[Landing] Legs deploying at altitude={altitude:F0}m");
-            }
+			// Too little thrust needed for this many engines: shut down to the terminal-descent count, once
+			if (throttle < MinEngineThrottle && mLitEngineCount > TerminalDescentEngineCount)
+			{
+			    SetLitEngineCount(TerminalDescentEngineCount);
+			    Toast.Console.LogInfo($"[Landing] Early engine shutdown at altitude={altitude:F0}m: {ActiveEngineCount} engines can't throttle low enough");
 
-            // --- Hard lateral cap — last thing before touchdown check ---
-            if (altitude < 50.0f)
-            {
-                Vector3 vel = mRigidBody.LinearVelocity;
-                Vector3 ru = GetRadialUp();
-                float radial = vel.X * ru.X + vel.Y * ru.Y + vel.Z * ru.Z;
-                Vector3 lateral = new Vector3(vel.X - ru.X * radial, vel.Y - ru.Y * radial, vel.Z - ru.Z * radial);
-                float lateralMag = (float)Math.Sqrt(lateral.X * lateral.X + lateral.Y * lateral.Y + lateral.Z * lateral.Z);
-                float t = 1.0f - Clamp(altitude / 50.0f, 0.0f, 1.0f);
-                float maxLateral = Lerp(3.0f, 0.1f, t);
-                if (lateralMag > maxLateral)
-                {
-                    float scale = maxLateral / lateralMag;
-                    mRigidBody.LinearVelocity = new Vector3(ru.X * radial + lateral.X * scale, ru.Y * radial + lateral.Y * scale, ru.Z * radial + lateral.Z * scale);
-                }
-            }
+			    totalThrust = MaxThrustNewtons * mLitEngineCount;
+			    throttle = (desiredDecel + gravity) * mRigidBody.Mass / totalThrust;
+			}
 
-            // --- Touchdown ---
-            if (altitude < 0.5f && descentSpeed < TargetTouchdownSpeed + 1.0f)
-            {
-                Toast.Console.LogInfo($"[Landing] touchdown at speed={descentSpeed:F2}m/s pitch={pitch:F1}°");
-                Toast.Console.LogInfo($"[Landing] linear velocity={mRigidBody.LinearVelocity:F2}m/s at touchdown");
-                SetEngineActive(false);
-                SetThrottle(0f);
-                SetGimbalAngle(0f);
-                mRigidBody.AngularDamping = 2.0f;
-                TransitionTo(LandingState.Landed);
-            }
+			SetThrottle(Clamp(throttle, MinEngineThrottle, 1.0f));
+        }
+
+        private void UpdateTerminalDescent(float altitude, float descentSpeed, float pitch, float angVel, float gravity)
+        {
+            UpdateLegDeployment(altitude);
+
+            float fadeBand = Math.Max(TerminalTiltFadeAltitude - TerminalUprightAltitude, 0.1f);
+            float leanFraction = Clamp((altitude - TerminalUprightAltitude) / fadeBand, 0.0f, 1.0f);
+            UpdateLandingAttitude(pitch, angVel, TerminalMaxTilt * leanFraction, TerminalTiltGain);
+
+            float heightFraction = Clamp(altitude / Math.Max(TerminalDescentAltitude, 1.0f), 0.0f, 1.0f);
+            float targetSpeed = TargetTouchdownSpeed + (TerminalDescentSpeed - TargetTouchdownSpeed) * heightFraction;
+
+            float extraDecel = TerminalDescentGain  * (descentSpeed - targetSpeed);
+            float totalThrust = MaxThrustNewtons * mLitEngineCount;
+            float throttle = (gravity + extraDecel) * mRigidBody.Mass / totalThrust;
+
+            SetThrottle(Clamp(throttle, MinEngineThrottle, 1.0f));
+
+            CheckTouchdown(altitude, descentSpeed, pitch);
+        }
+
+        private void UpdateLegDeployment(float altitude)
+        {
+            if(mLegsDeployed || altitude >= LegDeployAltitude)
+                return;
+
+            mMesh.PlayAnimation("LegUnfold");
+            mBoxCollider.Size = new Vector3(8.0f, 25.954125f, 5.3f);
+            mBoxCollider.Offset = new Vector3(0.0f, -0.70825f, 0.0f);
+            mLegsDeployed = true;
+            Toast.Console.LogInfo($"[Landing] Legs deploying at altitude={altitude:F0}m");
+        }
+
+        private void UpdateLandingAttitude(float pitch, float angVel, float maxTilt, float tiltGain)
+        {
+            float lateralInPlane = GetLateralSpeedInPlane();
+            float pitchTarget = Clamp(-tiltGain * lateralInPlane, -maxTilt, maxTilt);
+            
+            float gimbalCommand = ArrestKp * (pitch - pitchTarget) + ArrestKd * angVel;
+            gimbalCommand =  Clamp(gimbalCommand, -MaxArrestGimbal * 0.5f, MaxArrestGimbal * 0.5f);
+            SetGimbalAngle(gimbalCommand);
+        }
+
+        private void CheckTouchdown(float altitude, float descentSpeed, float pitch)
+        {
+            if(altitude >= 0.5f || descentSpeed >= TargetTouchdownSpeed + 1.0f)
+                return;
+
+            Toast.Console.LogInfo($"[Landing] touchdown at speed={descentSpeed:F2}m/s pitch={pitch:F1}°");
+            Toast.Console.LogInfo($"[Landing] linear velocity={mRigidBody.LinearVelocity:F2}m/s at touchdown");  
+
+            SetEngineActive(false);
+            SetThrottle(0.0f);
+            SetGimbalAngle(0.0f);
+            mRigidBody.AngularDamping = 2.0f;
+            TransitionTo(LandingState.Landed); 
         }
 
         private void TransitionTo(LandingState newState)
         {
             Toast.Console.LogInfo($"[Landing] Transitioning from {landingState} to {newState}");
+
+            if(newState == LandingState.TerminalDescent)
+                SetLitEngineCount(TerminalDescentEngineCount);
 
             if (newState == LandingState.Landed)
             {
@@ -503,6 +579,26 @@ namespace TheNextFrontier
             }
 
             landingState = newState;
+            
+            if(mStateText != null)
+            	mStateText.Text = GetStateDisplayName(newState);
+        }
+        
+        private static string GetStateDisplayName(LandingState state)
+        {
+        	switch(state)
+        	{
+        		case LandingState.ReentryInterface: 	return "Reentry Interface";
+        		case LandingState.BellyFlopFreeFall: 	return "Belly-Flop";
+        		case LandingState.FlipPrepare: 			return "Landing Flip";
+        		case LandingState.FlipInitiate: 		return "Landing Flip";
+        		case LandingState.FlipArrest: 			return "Landing Flip";
+        		case LandingState.LandingBurn: 			return "Landing Burn";
+                case LandingState.TerminalDescent:      return "Terminal Descent";
+        		case LandingState.Landed: 				return "Landed";
+        	}
+        	
+        	return "";
         }
 
         private static float Clamp(float value, float min, float max)
@@ -515,36 +611,39 @@ namespace TheNextFrontier
             return a + (b - a) * Clamp(t, 0f, 1f);
         }
 
+		private float ComputeBurnAltitude(float descentSpeed, float gravity)
+		{
+		    float totalThrust = MaxThrustNewtons * ActiveEngineCount;
+		    float planDecel = totalThrust * LandingBurnPlanThrottle / mRigidBody.Mass - gravity;
+		    if (planDecel <= 0.1f)
+		        return 99999.0f;
+
+		    float speedToShed = Math.Max(descentSpeed * descentSpeed - TerminalDescentSpeed * TerminalDescentSpeed, 0.0f);
+		    return speedToShed / (2.0f * planDecel) + TerminalDescentAltitude;
+		}
+
         private float ComputeTriggerAltitude(float descentSpeed, float gravity)
         {
-            float gimbalSlewTime = Math.Abs(FlipGimbalAngleDeg) / GimbalSlewRate;
-            float prepAltitude = descentSpeed * gimbalSlewTime;
-
-            float flipAltitude = descentSpeed * flipDurationEstimate;
-
-            // Estimate speed lost during arrest phase
             float totalThrust = MaxThrustNewtons * ActiveEngineCount;
-            float arrestAccel = totalThrust * ArrestThrottle / mRigidBody.Mass - gravity;
-            float arrestTime = 3.0f;  // Rough estimate — tune from your logs
-            float speedLostInArrest = arrestAccel * arrestTime;
-            float speedAfterArrest = Math.Max(descentSpeed - speedLostInArrest, 10.0f);
+            float planDecel = totalThrust * LandingBurnPlanThrottle / mRigidBody.Mass - gravity;
 
-            // Landing burn from remaining speed
-            float thrustAccel = totalThrust * LandingThrottle / mRigidBody.Mass;
-            float netDecel = thrustAccel - gravity;
-
-            if (netDecel <= 0.1f)
+            if(planDecel <= 0.1f)
             {
-                Toast.Console.LogInfo("[Landing] WARNING: Insufficient thrust for landing!");
-                return 99999f;
+                Toast.Console.LogWarning("[Landing] Insufficient thrust to land at LandingBurnPlanThrottle!");
+                return 99999.0f;
             }
 
-            float landingBurnAlt = (speedAfterArrest * speedAfterArrest - TargetTouchdownSpeed * TargetTouchdownSpeed)
-                                    / (2.0f * netDecel);
+            float sequenceAltitude = descentSpeed * FlipSequenceTime - FlipSequenceAltitudeOffset;
 
-            return prepAltitude + flipAltitude + landingBurnAlt + SafetyMarginMeters;
+            float burnStartSpeed = Math.Max(descentSpeed - FlipSequenceSpeedLoss, 0.0f);
+            
+			float burnAltitude = ComputeBurnAltitude(burnStartSpeed, gravity);
+
+            float triggerAltitude = sequenceAltitude + burnAltitude + SafetyMarginMeters;
+
+            return triggerAltitude;
         }
-
+        
         private Vector3 GetRadialUp()
         {
             // [API] You need access to the ship's world position here.
@@ -572,6 +671,44 @@ namespace TheNextFrontier
             // Dot product: project velocity onto the radial direction
             return velocity.X * radialUp.X + velocity.Y * radialUp.Y + velocity.Z * radialUp.Z;
         }
+        
+        private float GetRadialAltitude()
+        {
+        	return mBoxCollider.RadialAltitude;
+        }
+        
+        private float GetLaserAltitude()
+        {
+			return mBoxCollider.Altitude;
+        }
+        
+        private float GetLaserBlend(float radialAltitude)
+        {
+        	float range = LaserAcquireAltitude - LaserLockAltitude;
+        	
+        	if(range <= 0.0f)
+        		return radialAltitude <= LaserLockAltitude ? 1.0f : 0.0f;
+        		
+        	float t = Clamp((LaserAcquireAltitude - radialAltitude) / range, 0.0f, 1.0f);	
+        	
+        	return t * t * (3.0f - 2.0f * t);
+        }
+        
+        private float GetAltitude()
+        {
+			float radial = GetRadialAltitude();
+			float blend =  GetLaserBlend(radial);
+			
+			if(blend <= 0.0f)
+				return radial;
+				
+			float laser = GetLaserAltitude();
+			
+			if(blend >= 1.0f)
+				return laser;
+				
+			return Lerp(radial, laser, blend);	
+        }
 
         private float GetPitchFromVertical()
         {
@@ -598,10 +735,16 @@ namespace TheNextFrontier
             if (active && !enginesActive)
                 mIgnitionTime = GetTime();
 
-            enginesActive = active;
-            mRS1Particles.Emitting = active;
-            mRS2Particles.Emitting = active;
-            mRS3Particles.Emitting = active;
+			enginesActive = active;    
+            SetLitEngineCount(active ? ActiveEngineCount : 0);
+        }
+
+        private void SetLitEngineCount(int count)
+        {
+            mLitEngineCount = count;
+            mRS1Particles.Emitting = count >= 1;
+            mRS2Particles.Emitting = count >= 2;
+            mRS3Particles.Emitting = count >= 3;
         }
 
         private void SetGimbalAngle(float degrees, float slewRate = -1f)
@@ -628,7 +771,7 @@ namespace TheNextFrontier
                 return;
 
             // Total thrust from all engines, applied at a single center point
-            float totalThrust = MaxThrustNewtons * ActiveEngineCount * currentThrottle;
+            float totalThrust = MaxThrustNewtons * mLitEngineCount * currentThrottle;
 
             // Thrust direction from the ship's rotation + gimbal
             // Use engine 1's gimbal angle (all three are identical)
@@ -636,8 +779,6 @@ namespace TheNextFrontier
             Quaternion engineLocalRot = mRaptorSea1TC.Rotation;
             Quaternion engineWorldRot = Quaternion.Multiply(shipRot, engineLocalRot);
             Vector3 thrustDir = Vector3.Normalize(Vector3.Rotate(engineWorldRot, new Vector3(0.0f, 1.0f, 0.0f)));
-
-            //Toast.Console.LogCritical("Thrust Direction: " + thrustDir.ToString());
 
             // Application point: center of the three engines in local space,
             // then transformed to world space
