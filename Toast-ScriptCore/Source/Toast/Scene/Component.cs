@@ -165,6 +165,11 @@ namespace Toast
             InternalCalls.TransformComponent_SetTargetRotationDelta(Entity.ID, pitchDeg, yawDeg, rollDeg);
         }
 
+        public void SetTargetRotation(Quaternion rotation)
+        {
+            InternalCalls.TransformComponent_SetTargetRotationQuaternion(Entity.ID, ref rotation);
+        }
+
         public bool HasReachedTargetRotation(float thresholdDeg)
         {
             return InternalCalls.TransformComponent_HasReachedTargetRotation(Entity.ID, thresholdDeg);
@@ -433,6 +438,7 @@ namespace Toast
             }
             set
             {
+                InternalCalls.RigidBodyComponent_SetLinearVelocity(Entity.ID, ref value);
             }
         }
 
@@ -469,6 +475,45 @@ namespace Toast
             set
             {
                 InternalCalls.RigidBodyComponent_SetAngularDamping(Entity.ID, value);
+            }
+        }
+
+        public float LiftToDragRatio
+        {
+            get
+            {
+                return InternalCalls.RigidBodyComponent_GetLiftToDragRatio(Entity.ID);
+            }
+            set
+            {
+                InternalCalls.RigidBodyComponent_SetLiftToDragRatio(Entity.ID, value);
+            }
+        }
+
+        // N, world axes: the lift the physics applied in its last sub step
+        public Vector3 LiftForce
+        {
+            get
+            {
+                InternalCalls.RigidBodyComponent_GetLiftForce(Entity.ID, out Vector3 result);
+                return result;
+            }
+        }
+
+        public float DynamicPressure
+        {
+            get 
+            {
+                return InternalCalls.RigidBodyComponent_GetDynamicPressure(Entity.ID);
+            }
+        }
+
+        public Vector3 CenterOfMass
+        {
+            get
+            {
+                InternalCalls.RigidBodyComponent_GetCenterOfMass(Entity.ID, out Vector3 result);
+                return result;
             }
         }
     }
@@ -602,6 +647,71 @@ namespace Toast
             set
             {
                 InternalCalls.ParticlesComponent_SetVelocity(Entity.ID, ref value);
+            }
+        }
+
+        public float GrowRate
+        {
+            get
+            {
+                return InternalCalls.ParticlesComponent_GetGrowRate(Entity.ID);
+            }
+
+            set
+            {
+                InternalCalls.ParticlesComponent_SetGrowRate(Entity.ID, value);
+            }
+        }
+
+        public float DirectionalJitter 
+        {
+            get
+            {
+                return InternalCalls.ParticlesComponent_GetDirectionalJitter(Entity.ID);
+            }
+
+            set
+            {
+                InternalCalls.ParticlesComponent_SetDirectionalJitter(Entity.ID, value);
+            }
+        }
+
+        public float InheritVelocityScale
+        {
+            get
+            {
+                return InternalCalls.ParticlesComponent_GetInheritVelocityScale(Entity.ID);
+            }
+
+            set
+            {
+                InternalCalls.ParticlesComponent_SetInheritVelocityScale(Entity.ID, value);
+            }
+        }
+
+        public float Drag  
+        {
+            get
+            {
+                return InternalCalls.ParticlesComponent_GetDrag(Entity.ID);
+            }
+
+            set
+            {
+                InternalCalls.ParticlesComponent_SetDrag(Entity.ID, value);
+            }
+        }
+
+        public float TurbulenceStrength  
+        {
+            get
+            {
+                return InternalCalls.ParticlesComponent_GetTurbulenceStrength(Entity.ID);
+            }
+
+            set
+            {
+                InternalCalls.ParticlesComponent_SetTurbulenceStrength(Entity.ID, value);
             }
         }
     }

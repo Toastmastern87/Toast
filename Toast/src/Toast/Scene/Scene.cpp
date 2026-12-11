@@ -158,6 +158,10 @@ namespace Toast {
 
 	void Scene::OnRuntimeStart()
 	{
+		mOriginOffset = Vector3(0.0, 0.0, 0.0);
+		if (mPlanet)
+			mPlanetAuthoredTranslation = Vector3(mPlanet->GetTranslation());
+
 		// Scripting
 		if (ScriptEngine::IsGameDLLLoaded())
 		{
@@ -200,6 +204,9 @@ namespace Toast {
 	{
 		mIsRunning = false;
 
+		if (mPlanet)
+			mPlanet->GetTranslation() = { (float)mPlanetAuthoredTranslation.x, (float)mPlanetAuthoredTranslation.y, (float)mPlanetAuthoredTranslation.z };
+
 		mAudioSystem->StopAll();
 
 		ScriptEngine::OnRuntimeStop();
@@ -219,6 +226,75 @@ namespace Toast {
 
 		// Reseting particle system to make sure nothing is carried over between play and edit state
 		Renderer::GetParticleSystem()->Reset();
+	}
+
+	bool Scene::RebaseOrigin(DirectX::XMFLOAT3& outOffset)
+	{
+		if (!mMainCamera || !mPlanet)
+			return false;
+
+		DirectX::XMFLOAT3& worldTranslation = mMainCamera->GetWorldTranslation();
+		if (Vector3(worldTranslation).Length() <= mSettings.OriginRebaseThreshold)
+			return false;
+
+		const Vector3 offset(std::round((double)worldTranslation.x), std::round((double)worldTranslation.y), std::round((double)worldTranslation.z));
+
+		auto view = mRegistry.view<TransformComponent>();
+		for (auto entity : view)
+		{
+			Entity e = { entity, this };
+
+			if (e.HasComponent<RelationshipComponent>() && e.GetComponent<RelationshipComponent>().ParentHandle != 0)
+				continue;
+
+			if (e.HasComponent<CameraComponent>() || e.HasComponent<UIPanelComponent>() || e.HasComponent<UIButtonComponent>() || e.HasComponent<UIImageComponent>() || e.HasComponent<UITextComponent>())
+				continue;
+
+			auto& tc = view.get<TransformComponent>(entity);
+			tc.Translation = { (float)(tc.Translation.x + offset.x), (float)(tc.Translation.y + offset.y), (float)(tc.Translation.z + offset.z) };
+			tc.TargetTranslation = { (float)(tc.TargetTranslation.x + offset.x), (float)(tc.TargetTranslation.y + offset.y), (float)(tc.TargetTranslation.z + offset.z) };
+		}
+
+		auto particleView = mRegistry.view<ParticlesComponent>();
+		for (auto entity : particleView)
+		{
+			auto& pc = particleView.get<ParticlesComponent>(entity);
+			if (pc.HasPrevSpawnPosition)
+				pc.PrevSpawnPosition = { (float)(pc.PrevSpawnPosition.x + offset.x), (float)(pc.PrevSpawnPosition.y + offset.y), (float)(pc.PrevSpawnPosition.z + offset.z) };
+		}
+
+		auto moveView = mRegistry.view<MoveCommandComponent>();
+		for (auto entity : moveView)
+		{
+			auto& cmd = moveView.get<MoveCommandComponent>(entity);
+			cmd.TargetWorldPos += offset;
+		}
+
+		Renderer::GetParticleSystem()->ApplyOriginShift({ (float)offset.x, (float)offset.y, (float)offset.z });
+
+		mOriginOffset += offset;
+		const Vector3 planetTranslation = mPlanetAuthoredTranslation + mOriginOffset;
+		mPlanet->GetTranslation() = { (float)planetTranslation.x, (float)planetTranslation.y, (float)planetTranslation.z };
+
+		worldTranslation = { (float)(worldTranslation.x - offset.x), (float)(worldTranslation.y - offset.y), (float)(worldTranslation.z - offset.z) };
+
+		outOffset = { (float)offset.x, (float)offset.y, (float)offset.z };
+
+		return true;
+	}
+
+	void Scene::NotifyOriginShift(const DirectX::XMFLOAT3 offset)
+	{
+		if (!ScriptEngine::IsGameDLLLoaded())
+			return;
+
+		auto view = mRegistry.view<ScriptComponent>();
+		for (auto entity : view)
+			ScriptEngine::OnOriginShiftEntity({ entity, this }, offset);
+
+		auto sceneScriptView = mRegistry.view<SceneScriptComponent>();
+		for (auto entity : sceneScriptView)
+			ScriptEngine::OnOriginShiftEntity({ entity, this }, offset);
 	}
 
 	void Scene::StopAllSounds()
@@ -449,6 +525,10 @@ namespace Toast {
 					mPlanet->GetMesh()->SetDistanceLUTDirty();
 			}
 		}
+
+		DirectX::XMFLOAT3 originShift;
+		if (RebaseOrigin(originShift))
+			NotifyOriginShift(originShift);
 
 		if (!mIsPaused && !mRuntimeBlocked)
 		{
@@ -836,10 +916,6 @@ namespace Toast {
 						DirectX::XMStoreFloat3(&finalVelocity, v);
 					}
 
-					finalVelocity.x += parentVelocity.x * pc.InheritVelocityScale;
-					finalVelocity.y += parentVelocity.y * pc.InheritVelocityScale;
-					finalVelocity.z += parentVelocity.z * pc.InheritVelocityScale;
-
 					EmitterParamsGPU p = {};
 					p.SpawnPosition = spawnPosition;
 					p.PrevSpawnPosition = pc.PrevSpawnPosition;
@@ -869,6 +945,7 @@ namespace Toast {
 					p.MaskSlice = particleSystem->GetMaskSlice(pc.MaskTextureHandle);
 					p.BlendMode = static_cast<uint32_t>(pc.BlendMode);
 					p.AlphaScale = pc.AlphaScale;
+					p.InheritedVelocity = { parentVelocity.x * pc.InheritVelocityScale, parentVelocity.y * pc.InheritVelocityScale, parentVelocity.z * pc.InheritVelocityScale };
 
 					emitterParams.push_back(p);
 					emitCounts.push_back(ParticleSystem::ComputeEmitCount(pc, ts * mTimeScale));
@@ -1580,10 +1657,6 @@ namespace Toast {
 					DirectX::XMStoreFloat3(&finalVelocity, v);
 				}
 
-				finalVelocity.x += parentVelocity.x * pc.InheritVelocityScale;
-				finalVelocity.y += parentVelocity.y * pc.InheritVelocityScale;
-				finalVelocity.z += parentVelocity.z * pc.InheritVelocityScale;
-
 				EmitterParamsGPU p = {};
 				p.SpawnPosition = spawnPosition;
 				p.PrevSpawnPosition = pc.PrevSpawnPosition;
@@ -1613,6 +1686,7 @@ namespace Toast {
 				p.MaskSlice = particleSystem->GetMaskSlice(pc.MaskTextureHandle);
 				p.BlendMode = static_cast<uint32_t>(pc.BlendMode);
 				p.AlphaScale = pc.AlphaScale;
+				p.InheritedVelocity = { parentVelocity.x * pc.InheritVelocityScale, parentVelocity.y * pc.InheritVelocityScale, parentVelocity.z * pc.InheritVelocityScale };
 
 				emitterParams.push_back(p);
 				emitCounts.push_back(ParticleSystem::ComputeEmitCount(pc, ts));

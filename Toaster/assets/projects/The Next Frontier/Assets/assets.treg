@@ -163,3 +163,5 @@
 14809994461756298809|Shader|Shaders\HeightCubeMaxMip.hlsl|
 870241536670088589|Shader|Shaders\TerrainObjectShadowPass.hlsl|
 4037851882637291197|Shader|Shaders\ShadowHeightMapCS.hlsl|
+9404708632697581664|Texture2D|Textures\RCSPuffMask.png|sRGB=0
+2611018620429291695|Shader|Shaders\ParticleOriginShift.hlsl|

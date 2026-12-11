@@ -418,6 +418,16 @@ namespace Toast {
 			TOAST_CORE_ERROR("Could not find ScriptInstance for entity instance %d", entityUUID);
 	}
 
+	void ScriptEngine::OnOriginShiftEntity(Entity entity, const DirectX::XMFLOAT3& offset)
+	{
+		if (!sData->GameDLLLoaded)
+			return;
+
+		auto it = sData->EntityInstances.find(entity.GetUUID());
+		if (it != sData->EntityInstances.end())
+			it->second->InvokeOnOriginShift(offset);
+	}
+
 	bool ScriptEngine::OnEventEntity(Entity entity, const ScriptEvent& scriptEvent)
 	{
 		if (!sData->GameDLLLoaded) 
@@ -931,6 +941,7 @@ namespace {NAMESPACE}
 		mOnCreateMethod = scriptClass->GetMethod("OnCreate", 0);
 		mOnUpdateMethod = scriptClass->GetMethod("OnUpdate", 1);
 		mOnEventMethod = scriptClass->GetMethod("OnEvent", 1);
+		mOnOriginShiftMethod = scriptClass->GetMethod("OnOriginShift", 1);
 
 		// Call Entity Constructor
 		{
@@ -952,6 +963,16 @@ namespace {NAMESPACE}
 		{
 			void* param = &ts;
 			mScriptClass->InvokeMethod(mInstance, mOnUpdateMethod, &param);
+		}
+	}
+
+	void ScriptInstance::InvokeOnOriginShift(const DirectX::XMFLOAT3& offset)
+	{
+		if (mOnOriginShiftMethod)
+		{
+			DirectX::XMFLOAT3 value = offset;
+			void* param = &value;
+			mScriptClass->InvokeMethod(mInstance, mOnOriginShiftMethod, &param);
 		}
 	}
 

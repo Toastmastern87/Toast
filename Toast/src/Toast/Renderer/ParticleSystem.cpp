@@ -82,6 +82,10 @@ namespace Toast{
 		mSimBuffer.Allocate(mSimCBuffer->GetSize());
 		mSimBuffer.ZeroInitialize();
 
+		mShiftCBuffer = ConstantBufferLibrary::Load("ParticleShift", 16, std::vector<CBufferBindInfo>{ CBufferBindInfo(D3D11_COMPUTE_SHADER, CBufferBindSlot(2)) });
+		mShiftBuffer.Allocate(mShiftCBuffer->GetSize());
+		mShiftBuffer.ZeroInitialize();
+
 		mParticleDrawCBuffer = ConstantBufferLibrary::Load("ParticleDraw", 16, std::vector<CBufferBindInfo>{ CBufferBindInfo(D3D11_PIXEL_SHADER, CBufferBindSlot(1)) });
 		mParticleDrawBuffer.Allocate(mParticleDrawCBuffer->GetSize());
 		mParticleDrawBuffer.ZeroInitialize();
@@ -109,6 +113,9 @@ namespace Toast{
 
 		mFinalizeShaderHandle = AssetManager::GetEngineShaderHandle("ParticleFinalize");
 		TOAST_CORE_ASSERT(mFinalizeShaderHandle, "ParticleFinalize shader not found in the asset registry!");
+
+		mOriginShiftShaderHandle = AssetManager::GetEngineShaderHandle("ParticleOriginShift");
+		TOAST_CORE_ASSERT(mOriginShiftShaderHandle, "ParticleOriginShift shader not found in the asset registry!");
 	}
 
 	void ParticleSystem::Reset()
@@ -142,6 +149,9 @@ namespace Toast{
 
 		mTurbulenceScroll = { 0.0f, 0.0f, 0.0f };
 
+		mPendingOriginShift = { 0.0f, 0.0f, 0.0f };
+		mHasPendingOriginShift = false;
+
 		TOAST_CORE_INFO("GPU particle pool reset - %d slots free.", N);
 	}
 
@@ -151,6 +161,13 @@ namespace Toast{
 
 		if (mMaskArrayDirty)
 			RebuildMaskArray();
+
+		if (mHasPendingOriginShift)
+		{
+			ShiftAliveParticles();
+			mPendingOriginShift = { 0.0f, 0.0f, 0.0f };
+			mHasPendingOriginShift = false;
+		}
 
 		// Simulate must run every frame, even with no emitters - existing
 		// particles have to keep aging and dying, or they freeze in place the
@@ -363,6 +380,38 @@ namespace Toast{
 		mTurbulenceScale = turbScale;
 		mTurbulenceEpsilon = turbEpsilon;
 		mWindVelocity = windVelocity;
+	}
+
+	void ParticleSystem::ApplyOriginShift(const DirectX::XMFLOAT3& offset)
+	{
+		mPendingOriginShift = { mPendingOriginShift.x + offset.x, mPendingOriginShift.y + offset.y, mPendingOriginShift.z + offset.z };
+		mHasPendingOriginShift = true;
+
+		// Keep each particle at the same spot in the turbulence noise (sampled at Position * scale + scroll)
+		mTurbulenceScroll = { mTurbulenceScroll.x - offset.x * mTurbulenceScale, mTurbulenceScroll.y - offset.y * mTurbulenceScale, mTurbulenceScroll.z - offset.z * mTurbulenceScale };
+	}
+
+	void ParticleSystem::ShiftAliveParticles()
+	{
+		mShiftBuffer.Write((uint8_t*)&mPendingOriginShift, 12, 0);
+		mShiftCBuffer->Map(mShiftBuffer);
+		mShiftCBuffer->Bind();
+
+		mParticleBuffer->BindUAV(0);
+		GetCurrentAliveList()->BindUAV(1);
+		mCounters->BindUAV(2);
+
+		auto shader = AssetManager::GetAsset<Shader>(mOriginShiftShaderHandle);
+		TOAST_CORE_ASSERT(shader, "ParticleOriginShift shader missing!");
+		if (shader)
+			shader->Bind();
+
+		// Covers the whole pool; the shader stops at the alive count. Rebase frames only, so the cost doesn't matter.
+		RenderCommand::DispatchCompute(MAX_PARTICLES / PARTICLE_THREADGROUP_SIZE, 1, 1);
+
+		mParticleBuffer->UnbindUAV(0);
+		GetCurrentAliveList()->UnbindUAV(1);
+		mCounters->UnbindUAV(2);
 	}
 
 	uint32_t ParticleSystem::ComputeEmitCount(ParticlesComponent& pc, float dt)

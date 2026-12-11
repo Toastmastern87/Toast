@@ -321,6 +321,12 @@ namespace TheNextFrontier
             }
         }
 
+        void OnOriginShift(Vector3 offset)
+        {
+            mPreviousTranslation += offset;
+            mStartTranslation -= offset;
+        }
+
         public void StartFollowing(Entity target)
         {
         	if(mIsFollowing)

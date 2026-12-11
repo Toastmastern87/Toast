@@ -100,6 +100,8 @@ namespace Toast {
 		uint32_t            MaskSlice;
 		uint32_t			BlendMode;
 		float               AlphaScale;
+		DirectX::XMFLOAT3	InheritedVelocity;
+		float				Padding0;
 	};
 
 }

@@ -322,7 +322,7 @@ namespace Toast {
 		DirectX::XMFLOAT3 comWorldF3;
 		DirectX::XMStoreFloat3(&comWorldF3, comWorld);
 
-		physicsEngine->ApplyLinearImpulseAtPoint(rbc, impulse, worldPoint, comWorldF3);
+		physicsEngine->ApplyLinearImpulseAtPoint(rbc, impulse, worldPoint, comWorldF3, Matrix(tc.GetRotation()));
 	}
 
 #pragma endregion
@@ -355,6 +355,13 @@ namespace Toast {
 		Scene* scene = ScriptEngine::GetSceneContext();
 
 		return scene->GetPlanet()->GetGravityConstant();
+	}
+
+	static double Planet_GetRadius() 
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+
+		return scene->GetPlanet()->GetRadius();
 	}
 
 #pragma endregion
@@ -771,6 +778,18 @@ namespace Toast {
 		// Target = current composed with delta. Order matters (see note).
 		DirectX::XMVECTOR target = DirectX::XMQuaternionMultiply(delta, current);  // or (current, delta)
 		DirectX::XMStoreFloat4(&tc.TargetRotationQuaternion, DirectX::XMQuaternionNormalize(target));
+		tc.IsRotating = true;
+	}
+
+	static void TransformComponent_SetTargetRotationQuaternion(UUID entityID, DirectX::XMFLOAT4* rotation)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+		auto& tc = entity.GetComponent<TransformComponent>();
+
+		DirectX::XMVECTOR qTarget = DirectX::XMLoadFloat4(rotation);
+
+		DirectX::XMStoreFloat4(&tc.TargetRotationQuaternion, DirectX::XMQuaternionNormalize(qTarget));
 		tc.IsRotating = true;
 	}
 
@@ -1220,6 +1239,16 @@ namespace Toast {
 		return (float)component.Altitude;
 	}
 
+	void RigidBodyComponent_SetLinearVelocity(uint64_t entityID, DirectX::XMFLOAT3* inLinearVelocity)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		component.LinearVelocity = { (double)inLinearVelocity->x, (double)inLinearVelocity->y, (double)inLinearVelocity->z };
+	}
+
 	void RigidBodyComponent_GetLinearVelocity(uint64_t entityID, DirectX::XMFLOAT3* outLinearVelocity)
 	{
 		Scene* scene = ScriptEngine::GetSceneContext();
@@ -1282,6 +1311,56 @@ namespace Toast {
 		auto& component = entity.GetComponent<RigidBodyComponent>();
 
 		return component.AngularDamping;
+	}
+
+	static void RigidBodyComponent_SetLiftToDragRatio(uint64_t entityID, float ratio)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		component.LiftToDragRatio = ratio;
+	}
+
+	static float RigidBodyComponent_GetLiftToDragRatio(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		return component.LiftToDragRatio;
+	}
+
+	static void RigidBodyComponent_GetLiftForce(uint64_t entityID, DirectX::XMFLOAT3* outLiftForce)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		*outLiftForce = { (float)component.LiftForce.x, (float)component.LiftForce.y, (float)component.LiftForce.z };
+	}
+
+	static float RigidBodyComponent_GetDynamicPressure(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		return (float)component.DynamicPressure;
+	}
+
+	static void RigidBodyComponent_GetCenterOfMass(uint64_t entityID, DirectX::XMFLOAT3* outCenterOfMass)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<RigidBodyComponent>();
+
+		*outCenterOfMass = { (float)component.CenterOfMass.x, (float)component.CenterOfMass.y, (float)component.CenterOfMass.z };
 	}
 
 #pragma endregion
@@ -1466,6 +1545,106 @@ namespace Toast {
 		Entity entity = scene->FindEntityByUUID(entityID);
 		auto& component = entity.GetComponent<ParticlesComponent>();
 		component.Velocity = *velocity;
+	}
+
+	void ParticlesComponent_SetGrowRate(uint64_t entityID, float value)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		component.GrowRate = value;
+	}
+
+	float ParticlesComponent_GetGrowRate(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		return component.GrowRate;
+	}
+
+	void ParticlesComponent_SetDirectionalJitter(uint64_t entityID, float value)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		component.DirectionalJitter = value;
+	}
+
+	float ParticlesComponent_GetDirectionalJitter(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		return component.DirectionalJitter;
+	}
+
+	void ParticlesComponent_SetInheritVelocityScale(uint64_t entityID, float value)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		component.InheritVelocityScale = value;
+	}
+
+	float ParticlesComponent_GetInheritVelocityScale(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		return component.InheritVelocityScale;
+	}
+
+	void ParticlesComponent_SetDrag(uint64_t entityID, float value)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		component.Drag = value;
+	}
+
+	float ParticlesComponent_GetDrag(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		return component.Drag;
+	}
+
+	void ParticlesComponent_SetTurbulenceStrength(uint64_t entityID, float value)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		component.TurbulenceStrength = value;
+	}
+
+	float ParticlesComponent_GetTurbulenceStrength(uint64_t entityID)
+	{
+		Scene* scene = ScriptEngine::GetSceneContext();
+		Entity entity = scene->FindEntityByUUID(entityID);
+
+		auto& component = entity.GetComponent<ParticlesComponent>();
+
+		return component.TurbulenceStrength;
 	}
 
 #pragma endregion
@@ -1657,6 +1836,7 @@ namespace Toast {
 		TOAST_ADD_INTERNAL_CALL(Planet_GetTranslation);
 		TOAST_ADD_INTERNAL_CALL(Planet_SetTranslation);
 		TOAST_ADD_INTERNAL_CALL(Planet_GetGravity);
+		TOAST_ADD_INTERNAL_CALL(Planet_GetRadius);
 
 		TOAST_ADD_INTERNAL_CALL(Script_GetInstance);
 
@@ -1705,6 +1885,7 @@ namespace Toast {
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_GetIsRotating);
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_SetTargetRotation);
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_SetTargetRotationDelta);
+		TOAST_ADD_INTERNAL_CALL(TransformComponent_SetTargetRotationQuaternion);
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_HasReachedTargetRotation);
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_GetWorldUp);
 		TOAST_ADD_INTERNAL_CALL(TransformComponent_GetWorldForward);
@@ -1742,12 +1923,18 @@ namespace Toast {
 		TOAST_ADD_INTERNAL_CALL(UIImageComponent_GetLocalCursorPos);
 		
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetAltitude);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_SetLinearVelocity);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetLinearVelocity);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetAngularVelocity);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_SetMass);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetMass);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_SetAngularDamping);
 		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetAngularDamping);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_SetLiftToDragRatio);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetLiftToDragRatio);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetLiftForce);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetDynamicPressure);
+		TOAST_ADD_INTERNAL_CALL(RigidBodyComponent_GetCenterOfMass);
 
 		TOAST_ADD_INTERNAL_CALL(SphereColliderComponent_GetAltitude);
 
@@ -1768,6 +1955,16 @@ namespace Toast {
 		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetStartIntensity);
 		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetVelocity);
 		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetVelocity);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetGrowRate);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetGrowRate);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetDirectionalJitter);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetDirectionalJitter);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetInheritVelocityScale);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetInheritVelocityScale);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetDrag);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetDrag);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_GetTurbulenceStrength);
+		TOAST_ADD_INTERNAL_CALL(ParticlesComponent_SetTurbulenceStrength);
 
 		TOAST_ADD_INTERNAL_CALL(ScriptComponent_GetInstance);
 

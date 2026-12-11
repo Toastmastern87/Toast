@@ -150,6 +150,9 @@ namespace Toast {
 						ImGui::Text("Max Angular Velocity");
 						ImGuiHelpers::ManualDragFloat("##MaxAngularVelocity", physicsSettings.MaxAngularVelocity, mWindow, activeDragArea, 0.01f, ImVec2{ 255.0f, 20.0f }, "%.1f", 0.0f, 50.0f);
 
+						ImGui::Text("Origin Rebase Threshold (m)");
+						ImGuiHelpers::ManualDragFloat("##OriginRebaseThreshold", mContext->mSettings.OriginRebaseThreshold, mWindow, activeDragArea, 10.0f, ImVec2{ 255.0f, 20.0f }, "%.0f", 10.0f, 100000.0f);
+
 						ImGui::Unindent();
 					}
 

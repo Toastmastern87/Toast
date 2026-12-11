@@ -66,5 +66,19 @@ namespace Toast
             s = (float)Math.Sqrt(1.0f + m22 - m00 - m11) * 2.0f;
             return new Quaternion((m02 + m20) / s, (m12 + m21) / s, 0.25f * s, (m10 - m01) / s);
         }
+
+        public static Quaternion FromAxisAngle(Vector3 axis, float angleDeg)
+        {
+            Vector3 n = Vector3.Normalize(axis);
+            float halfAngle = angleDeg * (float)Math.PI / 360.0f;
+            float s = (float)Math.Sin(halfAngle);
+
+            return new Quaternion(n.X * s, n.Y * s, n.Z * s, (float)Math.Cos(halfAngle));
+        }
+
+        public static Quaternion Conjugate(Quaternion q) 
+        {
+            return new Quaternion(-q.X, -q.Y, -q.Z, q.W);
+        }
     }
 }

@@ -217,7 +217,8 @@ namespace Toast {
 			for (int i = 0; i < mSettings.StepsPerUpdate; ++i)
 			{
 				ApplyGravity(e, subStepDeltaTime);
-				ApplyAeroDrag(e, subStepDeltaTime);
+				double dragForce = ApplyAeroDrag(e, subStepDeltaTime);
+				ApplyAeroLift(e, dragForce, subStepDeltaTime);
 
 				IntegrateLinear(e, subStepDeltaTime);
 				IntegrateAngular(e, subStepDeltaTime);
@@ -232,10 +233,10 @@ namespace Toast {
 		}
 	}
 
-	void PhysicsEngine::ApplyLinearImpulseAtPoint(RigidBodyComponent& rbc, Vector3 impulse, Vector3 worldPoint, Vector3 comWorld)
+	void PhysicsEngine::ApplyLinearImpulseAtPoint(RigidBodyComponent& rbc, Vector3 impulse, Vector3 worldPoint, Vector3 comWorld, const Matrix& rotation)
 	{
 		if (rbc.InvMass == 0.0f)
-			return;
+			return; 
 
 		// Linear part — same as before
 		rbc.LinearVelocity += (impulse * rbc.InvMass);
@@ -250,7 +251,9 @@ namespace Toast {
 		angImpulse.y = r.z * impulse.x - r.x * impulse.z;
 		angImpulse.z = r.x * impulse.y - r.y * impulse.x;
 
-		rbc.AngularVelocity += Matrix::MulMat3(rbc.InvInertiaTensor, angImpulse);
+		Matrix invInertiaWorld = rotation.Transpose() * rbc.InvInertiaTensor * rotation;
+
+		rbc.AngularVelocity += Matrix::MulMat3(invInertiaWorld, angImpulse);
 	}
 
 	DirectX::XMVECTOR PhysicsEngine::GetCameraPlanetSpace() const
@@ -279,7 +282,8 @@ namespace Toast {
 	void PhysicsEngine::ApplyGravity(Entity& entity, double ts)
 	{
 		Vector3 worldTranslation = mScene->GetMainCamera()->GetWorldTranslation();
-		double gravityConstant = (double)mScene->GetPlanet()->GetGravityConstant();
+		double surfaceGravity = (double)mScene->GetPlanet()->GetGravityConstant();
+		double planetRadius = mScene->GetPlanet()->GetRadius();
 		Vector3 planetPos = Vector3(mScene->GetPlanet()->GetTranslation()) + worldTranslation;
 
 		RigidBodyComponent& rbc = entity.GetComponent<RigidBodyComponent>();
@@ -287,20 +291,30 @@ namespace Toast {
 
 		Vector3 objectPos = Vector3(tc.Translation) + worldTranslation;
 
-		Vector3 gravityImpulse = Vector3::Normalize(planetPos - objectPos) * gravityConstant * (1.0 / rbc.InvMass) * ts;
+		Vector3 toPlanet = planetPos - objectPos;
+		double distance = toPlanet.Length();
+		if (distance < 1.0)
+			return;
+
+		double radiusRatio = planetRadius / distance;
+		double gravity = surfaceGravity * radiusRatio * radiusRatio;
+
+		Vector3 gravityImpulse = Vector3::Normalize(toPlanet) * gravity * (1.0 / rbc.InvMass) * ts;
 
 		ApplyLinearImpulse(rbc, gravityImpulse);
 	}
 
-	void PhysicsEngine::ApplyAeroDrag(Entity& entity, double ts)
+	double PhysicsEngine::ApplyAeroDrag(Entity& entity, double ts)
 	{
 		Vector3 worldTranslation = mScene->GetMainCamera()->GetWorldTranslation();
 
 		auto& rbc = entity.GetComponent<RigidBodyComponent>();
 		auto& tc = entity.GetComponent<TransformComponent>();
 
+		rbc.DynamicPressure = 0.0;
+
 		if (rbc.InvMass == 0.0 || rbc.DragCoefficient == 0.0f)
-			return;
+			return 0.0;
 
 		rbc.DebugDragForce = { 0.0, 0.0, 0.0 };
 		rbc.DebugAirDensity = 0.0;
@@ -311,7 +325,7 @@ namespace Toast {
 		double speed = velocity.Length();
 		
 		if (speed < 1e-6)
-			return;
+			return 0.0;
 
 		Vector3 objectPosWorld = Vector3(tc.Translation) + worldTranslation;
 		double altitude = GetAltitudeSimple(objectPosWorld);
@@ -319,7 +333,9 @@ namespace Toast {
 
 
 		if (airDensity <= 0.0)
-			return;
+			return 0.0;
+
+		rbc.DynamicPressure = 0.5 * airDensity * speed * speed;
 
 		// Object's local up axis in world space
 		Quaternion q = tc.GetTotalRotationQuaternion();
@@ -353,6 +369,39 @@ namespace Toast {
 		rbc.DebugAirDensity = airDensity;
 		rbc.DebugEffectiveCrossSection = effectiveArea;
 		rbc.DebugAltitude = altitude;
+
+		return dragImpulseMag / ts;
+	}
+
+	void PhysicsEngine::ApplyAeroLift(Entity& entity, double dragForce, double ts)
+	{
+		auto& rbc = entity.GetComponent<RigidBodyComponent>();
+		rbc.LiftForce = { 0.0, 0.0, 0.0 };
+
+		if (rbc.InvMass == 0.0 || rbc.LiftToDragRatio == 0.0f || dragForce <= 0.0)
+			return;
+
+		double speed = rbc.LinearVelocity.Length();
+		if (speed < 1e-6)
+			return;
+
+		auto& tc = entity.GetComponent<TransformComponent>();
+		Vector3 worldTranslation = mScene->GetMainCamera()->GetWorldTranslation();
+		Vector3 planetPos = Vector3(mScene->GetPlanet()->GetTranslation()) + worldTranslation;
+		Vector3 objectPos = Vector3(tc.Translation) + worldTranslation;
+
+		Vector3 velocityDir = rbc.LinearVelocity / speed;
+		Vector3 up = Vector3::Normalize(objectPos - planetPos);
+
+		Vector3 across = up - velocityDir * Vector3::Dot(up, velocityDir);
+		double acrossLength = across.Length();
+		if (acrossLength < 1e-3)
+			return;
+
+		Vector3 liftForce = across * (dragForce * (double)rbc.LiftToDragRatio / acrossLength);
+		rbc.LiftForce = liftForce;
+
+		ApplyLinearImpulse(rbc, liftForce * ts);
 	}
 
 	void PhysicsEngine::IntegrateLinear(Entity& entity, double ts)
@@ -629,7 +678,7 @@ namespace Toast {
 			collider = entity.GetComponent<BoxColliderComponent>().Collider;
 
 		Matrix rotationMatrix = Matrix(entity.GetComponent<TransformComponent>().GetRotation());
-		Matrix invInertiaWorld = rotationMatrix * rbc.InvInertiaTensor * rotationMatrix.Transpose();
+		Matrix invInertiaWorld = rotationMatrix.Transpose() * rbc.InvInertiaTensor * rotationMatrix;
 
 		Vector3 invIrn = Matrix::MulMat3(invInertiaWorld, rn);
 		double angularTerm = Vector3::Dot(Vector3::Cross(invIrn, r), normal);

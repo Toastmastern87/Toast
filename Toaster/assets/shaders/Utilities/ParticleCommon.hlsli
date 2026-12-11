@@ -85,6 +85,8 @@ struct EmitterParams
     uint    MaskSlice;
     uint    BlendMode;
     float   AlphaScale; 
+    float3  InheritedVelocity;
+    float   _pad3;
 };
 
 // Indices into the Counter buffer (RWStructuredBuffer<uint>, 4 elements).

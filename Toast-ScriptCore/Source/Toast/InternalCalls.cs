@@ -120,6 +120,9 @@ namespace Toast
         [MethodImpl(MethodImplOptions.InternalCall)]
         internal static extern float Planet_GetGravity();
 
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern double Planet_GetRadius();
+
         #endregion
 
         #region Script
@@ -251,6 +254,9 @@ namespace Toast
         internal static extern void TransformComponent_SetTargetRotationDelta(ulong entityID, float pitchDeg, float yawDeg, float rollDeg);
 
         [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void TransformComponent_SetTargetRotationQuaternion(ulong entityID, ref Quaternion rotation);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
         internal static extern bool TransformComponent_HasReachedTargetRotation(ulong entityID, float thresholdDeg);
 
         [MethodImpl(MethodImplOptions.InternalCall)]
@@ -380,6 +386,9 @@ namespace Toast
         internal static extern float RigidBodyComponent_GetAltitude(ulong entityID);
 
         [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern IntPtr RigidBodyComponent_SetLinearVelocity(ulong entityID, ref Vector3 result);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
         internal static extern IntPtr RigidBodyComponent_GetLinearVelocity(ulong entityID, out Vector3 result);
 
         [MethodImpl(MethodImplOptions.InternalCall)]
@@ -396,6 +405,21 @@ namespace Toast
 
         [MethodImpl(MethodImplOptions.InternalCall)]
         internal static extern float RigidBodyComponent_GetAngularDamping(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void RigidBodyComponent_SetLiftToDragRatio(ulong entityID, float ratio);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float RigidBodyComponent_GetLiftToDragRatio(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void RigidBodyComponent_GetLiftForce(ulong entityID, out Vector3 result);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float RigidBodyComponent_GetDynamicPressure(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void RigidBodyComponent_GetCenterOfMass(ulong entityID, out Vector3 result);
 
         #endregion
 
@@ -459,6 +483,36 @@ namespace Toast
 
         [MethodImpl(MethodImplOptions.InternalCall)]
         internal static extern void ParticlesComponent_SetVelocity(ulong entityID, ref Vector3 value);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void ParticlesComponent_SetGrowRate(ulong entityID, float value);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float ParticlesComponent_GetGrowRate(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void ParticlesComponent_SetDirectionalJitter(ulong entityID, float value);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float ParticlesComponent_GetDirectionalJitter(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void ParticlesComponent_SetInheritVelocityScale(ulong entityID, float value);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float ParticlesComponent_GetInheritVelocityScale(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float ParticlesComponent_GetDrag(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void ParticlesComponent_SetDrag(ulong entityID, float value);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern float ParticlesComponent_GetTurbulenceStrength(ulong entityID);
+
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        internal static extern void ParticlesComponent_SetTurbulenceStrength(ulong entityID, float value);
 
         #endregion
 

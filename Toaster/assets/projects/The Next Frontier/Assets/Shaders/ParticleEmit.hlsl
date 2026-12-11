@@ -80,6 +80,8 @@ void main( uint3 DTid : SV_DispatchThreadID )
     if (e.DirectionalJitter > 0.0f)
         spawnVel = RandomVelocityInCone(spawnVel, e.DirectionalJitter, rng);
     
+    spawnVel += e.InheritedVelocity;
+    
     GPUParticle p;
     p.Position = spawnPos - spawnVel * (u * EmitDeltaTime);
     p.Age = -u * EmitDeltaTime;

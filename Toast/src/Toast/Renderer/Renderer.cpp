@@ -2441,6 +2441,7 @@ namespace Toast {
 			"assets/shaders/Rendering/ParticleSimKickoff.hlsl",
 			"assets/shaders/Rendering/ParticleSimulate.hlsl",
 			"assets/shaders/Rendering/ParticleFinalize.hlsl",
+			"assets/shaders/Rendering/ParticleOriginShift.hlsl",
 			"assets/shaders/Rendering/HoverTint.hlsl",
 			"assets/shaders/Rendering/GuidanceMarker.hlsl",
 			"assets/shaders/Rendering/TerrainScatterKickoff.hlsl",

@@ -140,6 +140,8 @@ namespace Toast {
 
 			float SunFrustumOrthoSize = 500.0f;
 
+			float OriginRebaseThreshold = 5000.0f;
+
 			DirectX::XMFLOAT4 HoverTintColor = { 1.0f, 1.0f, 1.0f, 1.0f }; // Hover Tint
 
 			ExposureParams Exposure;
@@ -305,6 +307,8 @@ namespace Toast {
 		void OnComponentAdded(Entity entity, T& component);
 		void UpdateHoveredEntity();
 		void UpdatePickedWorldPosition();
+		bool RebaseOrigin(DirectX::XMFLOAT3& outOffset);
+		void NotifyOriginShift(const DirectX::XMFLOAT3 offset);
 
 		OutlineSettings ResolveOutlineSettings(Entity selected);
 
@@ -344,6 +348,9 @@ namespace Toast {
 		entt::entity mHoveredEntity = entt::null;
 
 		Ref<Planet> mPlanet;
+
+		Vector3 mOriginOffset = Vector3(0.0, 0.0, 0.0);
+		Vector3 mPlanetAuthoredTranslation = Vector3(0.0, 0.0, 0.0);
 
 		SceneCamera* mMainCamera = nullptr;
 

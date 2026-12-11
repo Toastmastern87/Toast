@@ -48,7 +48,7 @@ namespace Toast {
 		double GetAirDensity(double altitude);
 
 		void ApplyLinearImpulse(RigidBodyComponent& rbc, Vector3 impulse);
-		void ApplyLinearImpulseAtPoint(RigidBodyComponent& rbc, Vector3 impulse, Vector3 worldPoint, Vector3 comWorld);
+		void ApplyLinearImpulseAtPoint(RigidBodyComponent& rbc, Vector3 impulse, Vector3 worldPoint, Vector3 comWorld, const Matrix& rotation);
 
 		DirectX::XMVECTOR GetCameraPlanetSpace() const;
 
@@ -59,7 +59,8 @@ namespace Toast {
 		void Step(float stepTime);
 
 		void ApplyGravity(Entity& entity, double ts);
-		void ApplyAeroDrag(Entity& entity, double ts);
+		double ApplyAeroDrag(Entity& entity, double ts);
+		void ApplyAeroLift(Entity& entity, double dragForce, double ts);
 
 		void IntegrateLinear(Entity& entity, double ts);
 		void IntegrateAngular(Entity& entity, double ts);

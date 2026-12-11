@@ -132,6 +132,7 @@ namespace Toast {
 		void InvokeOnCreate();
 		void InvokeOnUpdate(float ts);
 		bool InvokeOnEvent(const ScriptEvent& scriptEvent);
+		void InvokeOnOriginShift(const DirectX::XMFLOAT3& offset);
 		bool InvokeMethodByName(const std::string& methodName, ScriptFieldType argumentType = ScriptFieldType::None, void* argument = nullptr);
 
 		Ref<ScriptClass> GetScriptClass() { return mScriptClass; }
@@ -170,6 +171,7 @@ namespace Toast {
 		MonoMethod* mOnCreateMethod = nullptr;
 		MonoMethod* mOnUpdateMethod = nullptr;
 		MonoMethod* mOnEventMethod = nullptr;
+		MonoMethod* mOnOriginShiftMethod = nullptr;
 
 		inline static char sFieldValueBuffer[16];
 
@@ -196,6 +198,7 @@ namespace Toast {
 		static void OnCreateEntity(Entity entity);
 		static void OnCreateEntityWithClass(Entity entity, const std::string& className);
 		static void OnUpdateEntity(Entity entity, Timestep ts);
+		static void OnOriginShiftEntity(Entity entity, const DirectX::XMFLOAT3& offset);
 		static bool OnEventEntity(Entity entity, const ScriptEvent& scriptEvent);
 		static bool InvokeEntityMethod(Entity entity, const std::string& methodName, const ScriptArgument& argument = {});
 

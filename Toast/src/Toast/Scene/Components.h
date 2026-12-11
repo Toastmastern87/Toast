@@ -218,6 +218,9 @@ namespace Toast {
 		float DragCoefficient = 0.0f; // Cd, 0 means no drag
 		float CrossSectionMin = 0.0f; // m^2, smallest profile
 		float CrossSectionMax = 0.0f; // m^2, largest profile
+		float LiftToDragRatio = 0.0f;
+		Vector3 LiftForce = Vector3(0.0, 0.0, 0.0);
+		double DynamicPressure = 0.0;
 
 		// Temp debug values for Air Resistance
 		Vector3 DebugDragForce = Vector3(0.0, 0.0, 0.0);

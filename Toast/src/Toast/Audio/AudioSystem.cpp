@@ -132,7 +132,7 @@ namespace Toast {
 		const DirectX::XMFLOAT3& worldTranslation = camera.GetWorldTranslation();
 
 		Emitter3D emitter;
-		emitter.Position = { world._41 + worldTranslation.x, world._42 + worldTranslation.x , world._43 + worldTranslation.z };
+		emitter.Position = { world._41 + worldTranslation.x, world._42 + worldTranslation.y , world._43 + worldTranslation.z };
 
 		if (!audio.Playback.IsPlaying())
 			audio.HasLastPosition = false;

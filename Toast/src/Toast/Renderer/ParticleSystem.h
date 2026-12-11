@@ -45,6 +45,8 @@ namespace Toast {
 
 		void SetPlanetData(const DirectX::XMFLOAT3& planetCenter, float gravity, float turbScale, float turbEpsilon, const DirectX::XMFLOAT3& windVelocity);
 
+		void ApplyOriginShift(const DirectX::XMFLOAT3& offset);
+
 		// Advances the per-emitter spawn accumulator and returns how many
 		// particles to spawn this frame. Mutates pc.ElapsedTime.
 		static uint32_t ComputeEmitCount(ParticlesComponent& pc, float dt);
@@ -65,6 +67,8 @@ namespace Toast {
 		void Emit(uint32_t emitterIndex, uint32_t emitCount, float dt);
 
 		void Simulate(float dt);
+
+		void ShiftAliveParticles();
 
 		void RebuildMaskArray();
 	private:
@@ -134,6 +138,12 @@ namespace Toast {
 		AssetHandle mSimKickoffShaderHandle;
 		AssetHandle mSimulateShaderHandle;
 		AssetHandle mFinalizeShaderHandle;
+		AssetHandle mOriginShiftShaderHandle;
+
+		Ref<ConstantBuffer> mShiftCBuffer;
+		Buffer mShiftBuffer;
+		DirectX::XMFLOAT3 mPendingOriginShift = { 0.0f, 0.0f, 0.0f };
+		bool mHasPendingOriginShift = false;
 
 		Scope<Texture2DArray> mMaskArray;
 		std::vector<AssetHandle> mMaskHandles;
