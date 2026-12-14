@@ -6,3 +6,8 @@ Scenes:
     Path: Assets/Scenes/MainMenu.tscene
   - ID: 18170820853113509021
     Path: Assets/Scenes/Mars.tscene
+GameCursor:
+  TextureHandle: 4377661653962158026
+  HotspotX: 6
+  HotspotY: 5
+  Size: 32

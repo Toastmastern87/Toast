@@ -20,6 +20,14 @@ namespace Toast {
 		}
 	};
 
+	struct GameCursorSettings 
+	{
+		AssetHandle TextureHandle = 0;
+		uint32_t HotspotX = 0;
+		uint32_t HotspotY = 0;
+		uint32_t Size = 0;
+	};
+
 	class Project 
 	{
 	public:
@@ -41,6 +49,9 @@ namespace Toast {
 
 		UUID GetActiveSceneID() const { return mActiveSceneID; }
 		void SetActiveScene(UUID id) { mActiveSceneID = id; }
+
+		const GameCursorSettings& GetGameCursor() const { return mGameCursor; };
+		void SetGameCursor(const GameCursorSettings& cursor) { mGameCursor = cursor; }
 
 		UUID FindSceneByDisplayName(const std::string& displayName) const;
 
@@ -80,6 +91,8 @@ namespace Toast {
 
 		std::unordered_map<UUID, ProjectSceneEntry> mScenes;
 		UUID mActiveSceneID{};
+
+		GameCursorSettings mGameCursor;
 
 		friend class ProjectSerializer;
 	};

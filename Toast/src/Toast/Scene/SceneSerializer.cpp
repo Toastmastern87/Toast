@@ -918,6 +918,7 @@ namespace Toast {
 		out << YAML::Key << "BloomIntensity" << YAML::Value << settings.Bloom.Intensity;
 		out << YAML::Key << "BloomFalloff" << YAML::Value << settings.Bloom.Falloff;
 		out << YAML::Key << "SunFrustumOrthoSize" << YAML::Value << settings.SunFrustumOrthoSize;
+		out << YAML::Key << "OriginRebaseThreshold" << YAML::Value << settings.OriginRebaseThreshold;
 
 		out << YAML::Key << "LockEV" << YAML::Value << settings.Exposure.LockEV;
 		out << YAML::Key << "LockedEV" << YAML::Value << settings.Exposure.LockedEV;
@@ -1291,6 +1292,7 @@ namespace Toast {
 		settings.Exposure.SpeedToBright = data["Settings"]["AESpeedToBright"].as<float>(1.0f);
 		settings.Exposure.SpeedToDark = data["Settings"]["AESpeedToDark"].as<float>(1.0f);
 		settings.HoverTintColor = data["Settings"]["HoverTintColor"].as<DirectX::XMFLOAT4>();
+		settings.OriginRebaseThreshold = data["Settings"]["OriginRebaseThreshold"].as<float>(5000.0f);
 
 		auto& outline = settings.Outline;
 		outline.Color = data["OutlineColor"].as<DirectX::XMFLOAT4>(outline.Color);

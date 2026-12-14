@@ -48,6 +48,11 @@ namespace Toast
 		virtual void SetDragOnGoing(bool drag) = 0;
 		virtual POINT GetDeltaDrag() = 0;
 
+		virtual void SetGameCursorActive(bool active) = 0;
+
+		virtual bool SetGameCursorImage(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t rowPitch, uint32_t hotspotX, uint32_t hotspotY, uint32_t size) = 0;
+		virtual void ClearGameCursorImage() = 0;
+
 		static Scope<Window> Create(const WindowProps& props = WindowProps());
 
 		virtual void* GetNativeWindow() const = 0;

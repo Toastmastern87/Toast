@@ -26,6 +26,10 @@ namespace Toast
 		virtual bool IsDragging() { return mData.DragOngoing; }
 		virtual POINT GetDeltaDrag() override { return mData.DeltaDrag; };
 
+		virtual void SetGameCursorActive(bool active) override;
+		virtual bool SetGameCursorImage(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t rowPitch, uint32_t hotspotX, uint32_t hotspotY, uint32_t size) override;
+		virtual void ClearGameCursorImage() override;
+
 		virtual void* GetNativeWindow() const override { return mWin32Window; }
 
 		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
@@ -34,6 +38,7 @@ namespace Toast
 		virtual void Init(const WindowProps& props);
 		virtual void Shutdown();
 
+		void RefreshCursor();
 	private:
 		HWND mWin32Window;
 
@@ -47,6 +52,9 @@ namespace Toast
 			bool DragOngoing = false;
 			POINT DragStartPos = { 0, 0 };
 			POINT DeltaDrag = { 0, 0 };
+
+			bool GameCursorActive = false;
+			HCURSOR GameCursor = nullptr; // Built from the project's image; nullptr = default arrow
 
 			EventCallbackFn EventCallback;
 		};

@@ -47,6 +47,15 @@ namespace Toast {
 		}
 
 		out << YAML::EndSeq;
+
+		const GameCursorSettings& cursor = mProject->mGameCursor;
+		out << YAML::Key << "GameCursor" << YAML::Value << YAML::BeginMap;
+		out << YAML::Key << "TextureHandle" << YAML::Value << cursor.TextureHandle;
+		out << YAML::Key << "HotspotX" << YAML::Value << cursor.HotspotX;
+		out << YAML::Key << "HotspotY" << YAML::Value << cursor.HotspotY;
+		out << YAML::Key << "Size" << YAML::Value << cursor.Size;
+		out << YAML::EndMap;
+
 		out << YAML::EndMap;
 
 		std::ofstream fout(filepath);
@@ -126,6 +135,17 @@ namespace Toast {
 		{
 			if (!mProject->mScenes.empty())
 				mProject->mActiveSceneID = mProject->mScenes.begin()->first;
+		}
+
+		mProject->mGameCursor = GameCursorSettings{};
+
+		YAML::Node cursorNode = data["GameCursor"];
+		if (cursorNode)
+		{
+			mProject->mGameCursor.TextureHandle = cursorNode["TextureHandle"].as<AssetHandle>(0);
+			mProject->mGameCursor.HotspotX = cursorNode["HotspotX"].as<uint32_t>(0);
+			mProject->mGameCursor.HotspotY = cursorNode["HotspotY"].as<uint32_t>(0);
+			mProject->mGameCursor.Size = cursorNode["Size"].as<uint32_t>(32);
 		}
 
 		TOAST_CORE_TRACE("Deserialized project '%s' (%zu scenes) from %s", mProject->mName.c_str(), mProject->mScenes.size(), filepath.c_str());

@@ -21,6 +21,7 @@
 #include "Panels/ContentBrowserPanel.h"
 #include "Panels/PropertiesPanel.h"
 #include "Panels/PlanetPanel.h"
+#include "Panels/ProjectSettingsPanel.h"
 #include "Panels/ProjectPanel.h"
 #include "Panels/FrameProfilerPanel.h"
 #include "Panels/ScriptEditorPanel.h"
@@ -76,6 +77,7 @@ namespace Toast {
 		void ShowProjectPopup(bool nonForcedPopup);
 
 		void SetContexts();
+		void SetGameCursor();
 
 		void ResetEditorScene();
 		void SwitchRuntimeToProjectScene(UUID id);
@@ -145,6 +147,7 @@ namespace Toast {
 		PropertiesPanel mPropertiesPanel;
 		PlanetPanel mPlanetPanel;
 		ProjectPanel mProjectPanel;
+		ProjectSettingsPanel mProjectSettingsPanel;
 		FrameProfilerPanel mProfilerPanel;
 		ScriptEditorPanel mScriptEditorPanel;
 	};

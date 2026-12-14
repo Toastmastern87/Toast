@@ -1874,6 +1874,153 @@ namespace Toast
 			return changed;
 		}
 
+		bool HotspotEditorPopup(const char* title, ImTextureID texID, uint32_t texWidth, uint32_t texHeight, uint32_t& hotspotX, uint32_t& hotspotY, uint32_t displaySize)
+		{
+			bool changed = false;
+
+			ImGui::SetNextWindowSize(ImVec2(620.0f, 460.0f), ImGuiCond_FirstUseEver);
+
+			if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize))
+				return false;
+
+			if (ImGui::IsWindowAppearing())
+			{
+				const uint32_t x = std::min(hotspotX, texWidth - 1);
+				const uint32_t y = std::min(hotspotY, texHeight - 1);
+				if (x != hotspotX || y != hotspotY)
+				{
+					hotspotX = x;
+					hotspotY = y;
+					changed = true;
+				}
+			}
+
+			const float texW = (float)texWidth;
+			const float texH = (float)texHeight;
+			const ImU32 markColor = IM_COL32(255, 70, 70, 255);
+
+			ImGui::BeginChild("##hotspotview", ImVec2(380.0f, 0.0f), true);
+
+			const ImVec2 avail = ImGui::GetContentRegionAvail();
+			const float scale = std::max(std::min((avail.x - 20.0f) / texW, (avail.y - 20.0f) / texH), 0.01f);
+			const ImVec2 imgSize(texW * scale, texH * scale);
+
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max((avail.x - imgSize.x) * 0.5f, 0.0f));
+
+			const ImVec2 imgMin = ImGui::GetCursorScreenPos();
+			const ImVec2 imgMax(imgMin.x + imgSize.x, imgMin.y + imgSize.y);
+
+			ImDrawList* drawList = ImGui::GetWindowDrawList();
+			drawList->AddRectFilled(imgMin, imgMax, IM_COL32(40, 40, 46, 255));
+
+			ImGui::Image(texID, imgSize);
+
+			if (scale >= 6.0f)
+			{
+				const ImU32 gridColor = IM_COL32(255, 255, 255, 30);
+				for (uint32_t x = 1; x < texWidth; x++)
+					drawList->AddLine(ImVec2(imgMin.x + x * scale, imgMin.y), ImVec2(imgMin.x + x * scale, imgMax.y), gridColor);
+				for (uint32_t y = 1; y < texHeight; y++)
+					drawList->AddLine(ImVec2(imgMin.x, imgMin.y + y * scale), ImVec2(imgMax.x, imgMin.y + y * scale), gridColor);
+			}
+
+			ImGui::SetCursorScreenPos(imgMin);
+			ImGui::InvisibleButton("##hotspotpick", imgSize);
+
+			if (ImGui::IsItemActive())
+			{
+				const ImVec2 mouse = ImGui::GetIO().MousePos;
+				const uint32_t x = (uint32_t)std::clamp((mouse.x - imgMin.x) / scale, 0.0f, texW - 1.0f);
+				const uint32_t y = (uint32_t)std::clamp((mouse.y - imgMin.y) / scale, 0.0f, texH - 1.0f);
+
+				if (x != hotspotX || y != hotspotY)
+				{
+					hotspotX = x;
+					hotspotY = y;
+					changed = true;
+				}
+			}
+
+			const ImVec2 pMin(imgMin.x + hotspotX * scale, imgMin.y + hotspotY * scale);
+			const ImVec2 pMax(pMin.x + scale, pMin.y + scale);
+			const ImVec2 pCenter((pMin.x + pMax.x) * 0.5f, (pMin.y + pMax.y) * 0.5f);
+
+			drawList->AddLine(ImVec2(imgMin.x, pCenter.y), ImVec2(imgMax.x, pCenter.y), IM_COL32(255, 70, 70, 90));
+			drawList->AddLine(ImVec2(pCenter.x, imgMin.y), ImVec2(pCenter.x, imgMax.y), IM_COL32(255, 70, 70, 90));
+			drawList->AddRect(pMin, pMax, markColor, 0.0f, 0, 2.0f);
+
+			ImGui::EndChild();
+
+			ImGui::SameLine();
+			ImGui::BeginChild("##hotspotcontrols", ImVec2(0.0f, 0.0f));
+
+			ImGui::Text("Source: %u x %u", texWidth, texHeight);
+			ImGui::Separator();
+
+			ImGui::TextUnformatted("Hotspot (px)");
+			ImGui::PushItemWidth(-1);
+
+			int hotspot[2] = { (int)hotspotX, (int) hotspotY };
+			if (ImGui::DragInt2("##hotspot", hotspot, 0.25f, 0, 8192, "%d"))
+			{
+				hotspotX = (uint32_t)std::clamp(hotspot[0], 0, (int)texWidth - 1);
+				hotspotY = (uint32_t)std::clamp(hotspot[1], 0, (int)texHeight - 1);
+				changed = true;
+			}
+
+			ImGui::PopItemWidth();
+			ImGui::TextDisabled("X, Y from the top-left");
+
+			if (ImGui::Button("Top-Left"))
+			{
+				hotspotX = hotspotY = 0;
+				changed = true;
+			}
+
+			ImGui::SameLine();
+			if (ImGui::Button("Center"))
+			{
+				hotspotX = texWidth / 2;
+				hotspotY = texHeight / 2;
+				changed = true;
+			}
+
+			ImGui::Separator();
+			ImGui::Text("On screen (%u px)", displaySize);
+
+			// Shown at the size it has on screen, shrunk only if it doesn't fit the column.
+			const float previewLongest = std::min((float)displaySize, ImGui::GetContentRegionAvail().x);
+			const float previewScale = previewLongest / std::max(texW, texH);
+			const ImVec2 aMin = ImGui::GetCursorScreenPos();
+			const ImVec2 aSize(texW* previewScale, texH* previewScale);
+
+			ImGui::GetWindowDrawList()->AddRectFilled(aMin, ImVec2(aMin.x + aSize.x, aMin.y + aSize.y), IM_COL32(40, 40, 46, 255));
+			ImGui::Image(texID, aSize);
+
+			const ImVec2 dot(aMin.x + (hotspotX + 0.5f) * previewScale, aMin.y + (hotspotY + 0.5f) * previewScale);
+			ImGui::GetWindowDrawList()->AddCircleFilled(dot, 2.0f, markColor);
+
+			const float buttonHeight = ImGui::GetFrameHeight();
+			const float remaining = ImGui::GetContentRegionAvail().y - buttonHeight - ImGui::GetStyle().ItemSpacing.y;
+
+			if (remaining > 0.0f)
+				ImGui::Dummy(ImVec2(0.0f, remaining));
+
+			ImGui::Separator();
+
+			const float buttonWidth = 120.0f;
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth);
+
+			if (ImGui::Button("Close", ImVec2(buttonWidth, 0.0f)))
+				ImGui::CloseCurrentPopup();
+
+			ImGui::EndChild();
+
+			ImGui::EndPopup();
+
+			return changed;
+		}
+
 		bool DrawEntityPicker(const char* label, UUID& target, Scene* scene, const EntityFilterFn& filter)
 		{
 			if (!scene)

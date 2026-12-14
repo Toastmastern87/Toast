@@ -63,6 +63,7 @@ namespace Toast
 		// their source pixel size, edges stretch along one axis, the center stretches along both.
 		void NineSliceImage(ImTextureID texID, float texW, float texH, const ImVec4& borders, const ImVec4& content, const ImVec2& destMin, const ImVec2& destMax, const ImVec4& tint = ImVec4(1, 1, 1, 1));
 		bool NinceSliceEditorPopup(const char* title, ImTextureID texID, uint32_t texWidth, uint32_t texHeight, Texture2DImportSettings& settings, bool allowDragArea);
+		bool HotspotEditorPopup(const char* title, ImTextureID texID, uint32_t texWidth, uint32_t texHeight, uint32_t& hotspotX, uint32_t& hotspotY, uint32_t displaySize);
 
 		bool DrawEntityPicker(const char* label, UUID& target, Scene* scene, const EntityFilterFn& filter = nullptr);
 	}

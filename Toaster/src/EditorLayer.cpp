@@ -61,6 +61,11 @@ namespace Toast {
 
 		Application::Get().SetSceneProvider(this);
 
+		mProjectSettingsPanel.OnGameCursorChanged = [this]()
+			{
+				SetGameCursor();
+			};
+
 		// Standard Textures
 		mCheckerboardTexture = TextureLibrary::LoadTexture2D("assets/textures/Checkerboard.png");
 		mPlayButtonTex = TextureLibrary::LoadTexture2D("..\\Toaster/Resources/Icons/PlayButton.png");
@@ -396,6 +401,7 @@ namespace Toast {
 				mPropertiesPanel.OnImGuiRender(mActiveDragArea);
 				mPlanetPanel.OnImGuiRender(&mShowPlanetPopup, mActiveDragArea);
 				mProjectPanel.OnImGuiRender();
+				mProjectSettingsPanel.OnImGuiRender();
 				mScriptEditorPanel.OnImGuiRender();
 			}
 
@@ -405,6 +411,9 @@ namespace Toast {
 			mViewportFocused = ImGui::IsWindowFocused();
 			mViewportHovered = ImGui::IsWindowHovered();
 			Application::Get().GetImGuiLayer()->BlockEvents(!mViewportFocused && !mViewportHovered);
+
+			const bool sceneRunning = mSceneState == SceneState::Play || mSceneState == SceneState::Pause;
+			mWindow->SetGameCursorActive(sceneRunning && mViewportHovered);
 
 			ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 
@@ -658,11 +667,11 @@ namespace Toast {
 			// Compute the widths of the two menus (adding a bit of padding)
 			float fileWidth = ImGui::CalcTextSize("File").x + 10.0f;
 			float scriptWidth = ImGui::CalcTextSize("Script").x + 10.0f;
-			float planetWidth = ImGui::CalcTextSize("Planet").x + 10.0f;
+			float projectWidth = ImGui::CalcTextSize("Project").x + 10.0f;
 			// Define a small gap between them (e.g. 5px)
 			float gapBetweenMenus = 15.0f;
 			// The total width of the menus container
-			float menusAreaWidth = fileWidth + scriptWidth + planetWidth + gapBetweenMenus;
+			float menusAreaWidth = fileWidth + scriptWidth + projectWidth + gapBetweenMenus;
 
 			// Create a child container for the menu buttons. We add the MenuBar flag so that
 			// the popups open below rather than to the side.
@@ -700,7 +709,7 @@ namespace Toast {
 						Application::Get().Close();
 					ImGui::EndMenu();
 				}
-				// Place the "Script" menu immediately next to "File" with the small gap.
+				
 				ImGui::SameLine(0, gapBetweenMenus);
 				if (ImGui::BeginMenu("Script"))
 				{
@@ -712,6 +721,16 @@ namespace Toast {
 					ImGui::EndMenu();
 				}
 
+				ImGui::SameLine(0, gapBetweenMenus);
+				if (ImGui::BeginMenu("Project"))
+				{
+					if (ImGui::MenuItem("Settings.."))
+						mProjectSettingsPanel.Open();
+
+					ImGui::EndMenu();
+				}
+
+				 
 				ImGui::EndMenuBar();
 			}
 
@@ -1050,6 +1069,48 @@ namespace Toast {
 		mPlanetPanel.SetContext(mEditorScene, mWindow);
 		mPropertiesPanel.SetContext(mSceneHierarchyPanel.GetSelectedEntity(), &mSceneHierarchyPanel, mWindow);
 		mProjectPanel.SetContext(mProject.get());
+		mProjectSettingsPanel.SetContext(mProject.get());
+	}
+
+	void EditorLayer::SetGameCursor()
+	{
+		const GameCursorSettings& cursor = mProject->GetGameCursor();
+
+		if (cursor.TextureHandle == AssetHandle(0))
+		{
+			mWindow->ClearGameCursorImage();
+			return;
+		}
+
+		const AssetMetadata* metadata = AssetManager::GetMetadata(cursor.TextureHandle);
+		if (!metadata || metadata->Type != AssetType::Texture2D)
+		{
+			TOAST_CORE_WARN("Game cursor: asset %llu is missing or not a texture, using the default arrow", (uint64_t)cursor.TextureHandle);
+			mWindow->ClearGameCursorImage();
+			return;
+		}
+
+		Ref<Texture2D> texture = AssetManager::GetAsset<Texture2D>(cursor.TextureHandle);
+		if (!texture)
+		{
+			TOAST_CORE_WARN("Game cursor: could not load '%s', using the default arrow", metadata->FilePath.string().c_str());
+			mWindow->ClearGameCursorImage();
+			return;
+		}
+
+		const DXGI_FORMAT format = texture->GetFormat();
+		const std::vector<uint8_t>& pixels = texture->GetImageData();
+		const size_t neededBytes = (size_t)texture->GetRowPitch() * texture->GetHeight();
+		
+		if ((format != DXGI_FORMAT_R8G8B8A8_UNORM && format != DXGI_FORMAT_R8G8B8A8_UNORM_SRGB) || pixels.size() < neededBytes)
+		{
+			TOAST_CORE_WARN("Game cursor: '%s' is not an 8-bit RGBA image, using the default arrow", metadata->FilePath.string().c_str());
+			mWindow->ClearGameCursorImage();
+			return;
+		}
+
+		if(!mWindow->SetGameCursorImage(pixels.data(), texture->GetWidth(), texture->GetHeight(), texture->GetRowPitch(), cursor.HotspotX, cursor.HotspotY, cursor.Size))
+			mWindow->ClearGameCursorImage();
 	}
 
 	void EditorLayer::OnEvent(Event& e)
@@ -1102,6 +1163,8 @@ namespace Toast {
 
 		UIStyleSystem::SetActiveScene(mEditorScene);
 		UIStyleSystem::StartFileWatcher();
+
+		SetGameCursor();
 
 		mForceProjectPopup = false;
 
