@@ -15,6 +15,7 @@ ToastProfile-Startup.json
 # Toast files
 *.log
 *.tlog
+*.csv
 
 # Visual Studio files and folder
 *.vs/

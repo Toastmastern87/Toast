@@ -32,3 +32,4 @@
 #define ICON_TOASTER_SAVE				u8"\uf0c7"
 #define ICON_TOASTER_FILE_IMAGE_O		u8"\uf1c5"
 #define ICON_TOASTER_VOLUME_UP			u8"\uf028"
+#define ICON_TOASTER_LINE_CHART			u8"\uf201"

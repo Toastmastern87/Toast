@@ -25,6 +25,7 @@
 #include "Panels/ProjectPanel.h"
 #include "Panels/FrameProfilerPanel.h"
 #include "Panels/ScriptEditorPanel.h"
+#include "Panels/LogGraphPanel.h"
 
 namespace Toast {
 
@@ -150,5 +151,6 @@ namespace Toast {
 		ProjectSettingsPanel mProjectSettingsPanel;
 		FrameProfilerPanel mProfilerPanel;
 		ScriptEditorPanel mScriptEditorPanel;
+		LogGraphPanel mLogGraphPanel;
 	};
 }

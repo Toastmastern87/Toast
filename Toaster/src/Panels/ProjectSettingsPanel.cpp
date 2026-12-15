@@ -1,4 +1,3 @@
-#include "tpch.h"
 #include "ProjectSettingsPanel.h"
 
 #include "../FontAwesome.h"

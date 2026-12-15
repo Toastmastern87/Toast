@@ -80,7 +80,7 @@ namespace Toast {
 	void Log::Init()
 	{
 		sCoreLogger = CreateRef<Log>("Toast");
-		sClientLogger = CreateRef<Log>("App");
+		sClientLogger = CreateRef<Log>("Game");
 
 		if (std::filesystem::exists(Log::sCurrentFile))
 		{

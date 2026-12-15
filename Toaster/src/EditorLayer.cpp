@@ -403,6 +403,7 @@ namespace Toast {
 				mProjectPanel.OnImGuiRender();
 				mProjectSettingsPanel.OnImGuiRender();
 				mScriptEditorPanel.OnImGuiRender();
+				mLogGraphPanel.OnImGuiRender();
 			}
 
 			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
@@ -667,11 +668,12 @@ namespace Toast {
 			// Compute the widths of the two menus (adding a bit of padding)
 			float fileWidth = ImGui::CalcTextSize("File").x + 10.0f;
 			float scriptWidth = ImGui::CalcTextSize("Script").x + 10.0f;
+			float toolWidth = ImGui::CalcTextSize("Tools").x + 10.0f;
 			float projectWidth = ImGui::CalcTextSize("Project").x + 10.0f;
 			// Define a small gap between them (e.g. 5px)
 			float gapBetweenMenus = 15.0f;
 			// The total width of the menus container
-			float menusAreaWidth = fileWidth + scriptWidth + projectWidth + gapBetweenMenus;
+			float menusAreaWidth = fileWidth + scriptWidth + toolWidth + projectWidth + gapBetweenMenus;
 
 			// Create a child container for the menu buttons. We add the MenuBar flag so that
 			// the popups open below rather than to the side.
@@ -718,6 +720,15 @@ namespace Toast {
 
 					if (ImGui::MenuItem("Reload Assembly", "Ctrl+R"))
 						ScriptEngine::ReloadAssembly();
+					ImGui::EndMenu();
+				}
+
+				ImGui::SameLine(0, gapBetweenMenus);
+				if (ImGui::BeginMenu("Tools"))
+				{
+					if (ImGui::MenuItem("Log Graph", nullptr, mLogGraphPanel.IsOpen()))
+						mLogGraphPanel.SetOpen(!mLogGraphPanel.IsOpen());
+
 					ImGui::EndMenu();
 				}
 

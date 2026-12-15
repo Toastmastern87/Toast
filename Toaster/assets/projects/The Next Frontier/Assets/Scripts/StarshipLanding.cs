@@ -14,7 +14,7 @@ namespace TheNextFrontier
 	
     public class StarshipLanding : Entity
     {   	
- 		private enum LandingState
+        private enum LandingState
         {
             Orbit,              // Coasting in orbit, engines off
             DeorbitAlign,		// Aligning for Deorbit
@@ -304,6 +304,8 @@ namespace TheNextFrontier
         private float[] mVentTurbulence;
         private float[] mVentDirectionalJitter;     
 
+        private CSVLog mTelemetryLog;
+
         void OnCreate()
         {       	
             mStarship = this;
@@ -438,6 +440,12 @@ namespace TheNextFrontier
             SetFlapsTrim();
         }
 
+        void OnDestroy()
+        {
+            if(mTelemetryLog != null)
+                mTelemetryLog.Stop();
+        }
+
         bool OnEvent(Event e)
         {
             if (e.IsMouseButtonPressed(MouseCode.ButtonLeft))
@@ -462,6 +470,16 @@ namespace TheNextFrontier
             float pitch = GetPitchFromVertical();
             float angVel = GetAngularVelocityPitch(pitch, ts);
             float gravity = (float)Planet.Gravity;
+
+            if(IsTelemetryState(landingState))
+            {
+                if(mTelemetryLog == null)
+                    mTelemetryLog = CSVLog.Start("Starship_Reentry", 0.05, "Speed", "Altitude");
+
+                mTelemetryLog.Log(ts, Vector3.Length(mRigidBody.LinearVelocity), radialAltitude);    
+            }
+            else if(mTelemetryLog != null)
+                mTelemetryLog.Stop();
 
             switch (landingState)
             {
@@ -831,6 +849,28 @@ namespace TheNextFrontier
         	return landingState == LandingState.Orbit || landingState == LandingState.DeorbitAlign || landingState == LandingState.DeorbitChill || landingState == LandingState.DeorbitBurn || landingState == LandingState.ReentryAlign || landingState == LandingState.Coast;
         }
         
+        private bool IsTelemetryState(LandingState state)
+        {
+            switch(state)
+            {
+                case LandingState.DeorbitBurn:
+                case LandingState.ReentryAlign:
+                case LandingState.Coast:
+                case LandingState.ReentryInterface:
+                case LandingState.BellyFlopFreeFall:
+                case LandingState.FinalApproach:
+                case LandingState.FlipPrepare:
+                case LandingState.FlipInitiate:
+                case LandingState.FlipArrest:
+                case LandingState.LandingBurn:
+                case LandingState.TerminalDescent:
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
         private static string GetStateDisplayName(LandingState state)
         {
         	switch(state)

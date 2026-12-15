@@ -365,6 +365,9 @@ namespace Toast {
 
 	void ScriptEngine::OnRuntimeStop()
 	{
+		for (auto& [entityID, instance] : sData->EntityInstances)
+			instance->InvokeOnDestroy();
+
 		sData->SceneContext = nullptr;
 
 		sData->EntityInstances.clear();
@@ -939,6 +942,7 @@ namespace {NAMESPACE}
 		mInstance = scriptClass->Instantiate();
 		mConstructor = sData->EntityClass.GetMethod(".ctor", 1);
 		mOnCreateMethod = scriptClass->GetMethod("OnCreate", 0);
+		mOnDestroyMethod = scriptClass->GetMethod("OnDestroy", 0);
 		mOnUpdateMethod = scriptClass->GetMethod("OnUpdate", 1);
 		mOnEventMethod = scriptClass->GetMethod("OnEvent", 1);
 		mOnOriginShiftMethod = scriptClass->GetMethod("OnOriginShift", 1);
@@ -956,6 +960,12 @@ namespace {NAMESPACE}
 		if (mOnCreateMethod)
 			mScriptClass->InvokeMethod(mInstance, mOnCreateMethod);
 	}  
+
+	void ScriptInstance::InvokeOnDestroy()
+	{
+		if (mOnDestroyMethod)
+			mScriptClass->InvokeMethod(mInstance, mOnDestroyMethod);
+	}
 
 	void ScriptInstance::InvokeOnUpdate(float ts)
 	{

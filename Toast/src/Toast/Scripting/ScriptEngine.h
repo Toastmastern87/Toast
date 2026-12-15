@@ -130,6 +130,7 @@ namespace Toast {
 		ScriptInstance(Ref<ScriptClass> scriptClass, Entity entity);
 
 		void InvokeOnCreate();
+		void InvokeOnDestroy();
 		void InvokeOnUpdate(float ts);
 		bool InvokeOnEvent(const ScriptEvent& scriptEvent);
 		void InvokeOnOriginShift(const DirectX::XMFLOAT3& offset);
@@ -169,6 +170,7 @@ namespace Toast {
 		uint32_t mInstance = 0;
 		MonoMethod* mConstructor = nullptr;
 		MonoMethod* mOnCreateMethod = nullptr;
+		MonoMethod* mOnDestroyMethod = nullptr;
 		MonoMethod* mOnUpdateMethod = nullptr;
 		MonoMethod* mOnEventMethod = nullptr;
 		MonoMethod* mOnOriginShiftMethod = nullptr;
